@@ -25,6 +25,7 @@ start_app() { # 用简体中文界面启动，带假刘海位置
   sleep 10
 }
 
+$B/Mouse release 0 0   # 上一轮发的快捷键可能让系统以为 ⌃ 还按着，先松开
 W=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.width')
 H=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.height')
 echo "screen: ${W}x${H}" >> $S/result.txt

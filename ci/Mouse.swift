@@ -1,5 +1,5 @@
 // 测试用：模拟鼠标
-// 用法：Mouse down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
+// 用法：Mouse release 0 0（松开所有修饰键）/ down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
 // （x、y 以主屏幕左上角为原点；scroll 的行数为负是往下滚）
 import CoreGraphics
 import Foundation
@@ -81,14 +81,23 @@ enum Main {
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
-            // 松开 ⌃⌥：发一个没有任何修饰键的“修饰键变化”事件，不然系统以为 ⌃ 还按着，下一次点鼠标会变成按住 ⌃ 点（弹出右键菜单）
-            let release = CGEvent(source: nil)
-            release?.type = .flagsChanged
-            release?.flags = []
-            release?.post(tap: .cghidEventTap)
+            releaseModifiers()
+        case "release":  // 松开所有修饰键
+            releaseModifiers()
         default:
             break
         }
         usleep(60_000)
+    }
+
+    /// 松开 ⌃⌥⇧⌘：给这四个键各发一次“松开”。上面 chord 发的按键带着 ⌃⌥ 标记，系统会以为 ⌃ 还按着，
+    /// 之后点鼠标都变成按住 ⌃ 点（弹出右键菜单），所以发完快捷键、每轮测试开始时都松开一次
+    static func releaseModifiers() {
+        for code: CGKeyCode in [59, 58, 56, 55, 62, 61, 60, 54] {
+            let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)
+            e?.flags = []
+            e?.post(tap: .cghidEventTap)
+            usleep(20_000)
+        }
     }
 }
