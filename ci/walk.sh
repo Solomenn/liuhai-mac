@@ -33,7 +33,7 @@ $B/Mouse chord 53 0 0; sleep 1.5; shot 22b-after-deny
 # 很长的命令：面板里看不看得到结尾的 rm -rf
 away; LONG=$(python3 -c 'print(" && ".join("echo step%03d"%i for i in range(60)) + " && rm -rf ~/Documents")')
 send 23-long "$(bash_req "$LONG" app 打印步骤)"; sleep 2.5; shot 23-long-command
-$B/Mouse scroll 500 95 -50; sleep 1; shot 23b-long-command-scrolled
+for n in 1 2 3 4 5 6; do $B/Mouse scroll 500 95 -2; sleep 0.4; shot "23b-scroll-2-lines-$n"; done
 $B/Mouse chord 53 0 0; sleep 1.5
 
 # Claude Code 那头取消了（curl 被关掉）：面板还在不在
@@ -66,10 +66,12 @@ SQL="DELETE FROM access WHERE service='kTCCServiceAccessibility' AND (client LIK
 sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "$SQL"
 sqlite3 ~/Library/Application\ Support/com.apple.TCC/TCC.db "$SQL"
 sudo killall tccd; sleep 2
-start; away; $B/Mouse click $CX 8; sleep 4; shot 28-no-permission
+# 像双击那样用 open 打开：直接从脚本里拉起的话，系统把权限算在测试机的程序头上，删了记录也还是有权限
+open --env LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP --args -AppleLanguages "(zh-Hans)"; sleep 9; shot 28a-just-opened
+away; $B/Mouse click $CX 8; sleep 4; shot 28-no-permission
 $B/Mouse click 347 15; sleep 1.5; shot 28b-no-permission-tab
-$B/Mouse click $CX 120; sleep 3; shot 28c-after-permission-button
-log show --last 1m --predicate 'process == "tccd"' --style compact 2>/dev/null | grep -i "liuhai\|BoringNotch" | head -60 > $S/tcc-log.txt
+$B/Mouse click $CX 117; sleep 4; shot 28c-after-permission-button
+log show --last 1m --predicate 'process == "tccd"' --style compact 2>/dev/null | grep -i "com.solomenn.liuhai" | grep -i "Accessib\|ATTRIBUTION" | tail -40 > $S/tcc-log.txt
 sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "SELECT service,client,auth_value FROM access WHERE client LIKE '%liuhai%' OR client LIKE '%BoringNotch%';" > $S/tcc-rows.txt
 $B/Mouse key 53 0 0; sleep 1
 stop
