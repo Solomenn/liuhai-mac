@@ -131,6 +131,9 @@ sleep 2
 $B/Mouse click 724 15
 sleep 3
 shot 07-settings
+$B/Mouse click 255 374   # 左边栏的 Claude Code
+sleep 1.5
+shot 07b-settings-claude-code
 
 pgrep -x LiuHai >/dev/null && check still-running yes yes || check still-running no yes
 log show --last 8m --predicate 'process == "LiuHai" OR process == "BoringNotchXPCHelper"' --style compact > $S/app-log.txt 2>&1 || true
