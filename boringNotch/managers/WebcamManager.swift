@@ -83,7 +83,8 @@ class WebcamManager: NSObject, ObservableObject {
     // MARK: - Camera Management
     
     /// Checks current authorization status and requests access if needed
-    func checkAndRequestVideoAuthorization() {
+    /// onGranted：这次弹出了系统的权限询问，用户点了允许 → 在主线程调用
+    func checkAndRequestVideoAuthorization(onGranted: (() -> Void)? = nil) {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         DispatchQueue.main.async {
             self.authorizationStatus = status
@@ -93,7 +94,7 @@ class WebcamManager: NSObject, ObservableObject {
         case .authorized:
             checkCameraAvailability() // Check availability if authorized
         case .notDetermined:
-            requestVideoAccess()
+            requestVideoAccess(onGranted: onGranted)
         case .denied, .restricted:
             NSLog("Camera access denied or restricted")
         @unknown default:
@@ -102,12 +103,13 @@ class WebcamManager: NSObject, ObservableObject {
     }
     
     /// Requests access to the camera
-    private func requestVideoAccess() {
+    private func requestVideoAccess(onGranted: (() -> Void)?) {
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
             DispatchQueue.main.async {
                 self?.authorizationStatus = granted ? .authorized : .denied
                 if granted {
                     self?.checkCameraAvailability() // Check availability if access granted
+                    onGranted?()
                 }
             }
         }

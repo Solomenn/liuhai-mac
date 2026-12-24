@@ -32,6 +32,8 @@ class CalendarManager: ObservableObject {
         self.currentWeekStartDate = CalendarManager.startOfDay(Date())
         setupEventStoreChangedObserver()
         Task {
+            await checkCalendarAuthorization(ask: false)
+            await checkReminderAuthorization(ask: false)
             await reloadCalendarAndReminderLists()
         }
     }
@@ -63,15 +65,15 @@ class CalendarManager: ObservableObject {
         updateSelectedCalendars()
     }
 
-    func checkCalendarAuthorization() async {
+    /// 看一下日历权限现在是什么状态，写进 calendarAuthorizationStatus；有权限 → 顺便重新读日程。
+    /// 还没问过用户时：ask 是 true → 弹出系统的权限询问；ask 是 false → 不弹，状态停在 .notDetermined。
+    func checkCalendarAuthorization(ask: Bool) async {
         let status = EKEventStore.authorizationStatus(for: .event)
-        DispatchQueue.main.async {
-            print("📅 Current calendar authorization status: \(status)")
-            self.calendarAuthorizationStatus = status
-        }
+        calendarAuthorizationStatus = status
 
         switch status {
         case .notDetermined:
+            guard ask else { return }
             guard let granted = try? await calendarService.requestAccess(to: .event) else {
                 self.calendarAuthorizationStatus = .notDetermined
                 return
@@ -100,15 +102,14 @@ class CalendarManager: ObservableObject {
         }
     }
     
-    func checkReminderAuthorization() async {
+    /// 和 checkCalendarAuthorization(ask:) 一样，看的是提醒事项权限，写进 reminderAuthorizationStatus。
+    func checkReminderAuthorization(ask: Bool) async {
         let status = EKEventStore.authorizationStatus(for: .reminder)
-        DispatchQueue.main.async {
-            print("📅 Current reminder authorization status: \(status)")
-            self.reminderAuthorizationStatus = status
-        }
+        reminderAuthorizationStatus = status
 
         switch status {
         case .notDetermined:
+            guard ask else { return }
             guard let granted = try? await calendarService.requestAccess(to: .reminder) else {
                 self.reminderAuthorizationStatus = .notDetermined
                 return

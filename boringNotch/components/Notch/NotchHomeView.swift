@@ -130,8 +130,16 @@ struct MusicControlsView: View {
     private var songInfoAndSlider: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 4) {
-                songInfo(width: geo.size.width)
-                musicSlider
+                if musicManager.songTitle.isEmpty {
+                    // 没有任何播放器把歌报给系统：写一句话，不显示空的歌名和 0:00 的进度条
+                    Text("Nothing is playing")
+                        .font(.headline)
+                        .foregroundStyle(.gray)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                } else {
+                    songInfo(width: geo.size.width)
+                    musicSlider
+                }
             }
         }
         .padding(.top, 10)

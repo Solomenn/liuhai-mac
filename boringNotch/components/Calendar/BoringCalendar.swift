@@ -216,7 +216,10 @@ struct CalendarView: View {
             let filteredEvents = EventListView.filteredEvents(
                 events: calendarManager.events
             )
-            if filteredEvents.isEmpty {
+            if filteredEvents.isEmpty && calendarManager.calendarAuthorizationStatus != .fullAccess {
+                CalendarPermissionView()
+                Spacer(minLength: 0)
+            } else if filteredEvents.isEmpty {
                 EmptyEventsView(selectedDate: selectedDate)
                 Spacer(minLength: 0)
             } else {
@@ -238,10 +241,44 @@ struct CalendarView: View {
         }
         .onAppear {
             Task {
+                // 用户可能刚在系统设置里改了权限，每次展开刘海都重新看一下（不弹询问）
+                await calendarManager.checkCalendarAuthorization(ask: false)
+                await calendarManager.checkReminderAuthorization(ask: false)
                 await calendarManager.updateCurrentDate(Date.now)
                 selectedDate = Date.now
             }
         }
+    }
+}
+
+/// 没有日历权限、所以一条日程也读不到时，显示在日程的位置：一句说明，下面一个按钮。
+///   还没问过用户 → 「允许」，点了弹出系统的权限询问
+///   用户拒绝过 → 「打开系统设置」，点了打开系统设置里的日历权限页
+struct CalendarPermissionView: View {
+    @ObservedObject private var calendarManager = CalendarManager.shared
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("Calendar access is needed to show your events")
+                .font(.subheadline)
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+            if calendarManager.calendarAuthorizationStatus == .notDetermined {
+                Button("Allow") {
+                    Task {
+                        await calendarManager.checkCalendarAuthorization(ask: true)
+                        await calendarManager.checkReminderAuthorization(ask: true)
+                    }
+                }
+            } else {
+                Button("Open System Settings") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+                }
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .padding(.top, 8)
     }
 }
 

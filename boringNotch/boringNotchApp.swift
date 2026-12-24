@@ -59,7 +59,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var quickShareService = QuickShareService.shared
     var whatsNewWindow: NSWindow?
     var timer: Timer?
-    var closeNotchTask: Task<Void, Never>?
     private var previousScreens: [NSScreen]?
     private var onboardingWindowController: NSWindowController?
     private var screenLockedObserver: Any?
@@ -384,24 +383,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                 }
 
-                self.closeNotchTask?.cancel()
-                self.closeNotchTask = nil
-
+                // 收着 → 展开，一直开着，直到再按一次这个快捷键，或者鼠标移进刘海再移开；开着 → 收起
                 switch viewModel.notchState {
                 case .closed:
                     await MainActor.run {
                         viewModel.open()
                     }
 
-                    let task = Task { [weak viewModel] in
-                        do {
-                            try await Task.sleep(for: .seconds(3))
-                            await MainActor.run {
-                                viewModel?.close()
-                            }
-                        } catch { }
-                    }
-                    self.closeNotchTask = task
                 case .open:
                     await MainActor.run {
                         viewModel.close()

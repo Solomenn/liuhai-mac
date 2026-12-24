@@ -7,17 +7,15 @@
 
 import SwiftUI
 
-// 辅助功能放在第一个：音量和亮度提示、菜单栏图标都要用它。摄像头不在这里问：镜子默认是关的，第一次点刘海里的镜子按钮时才问。
+// 辅助功能放在第一个：音量和亮度提示、菜单栏图标都要用它。
+// 摄像头、日历、提醒事项不在这里问，因为镜子和日历默认都是关的：
+//   第一次点刘海里的镜子按钮 → 问摄像头；在设置里打开「显示日历」→ 问日历和提醒事项
 enum OnboardingStep {
     case welcome
     case accessibilityPermission
-    case calendarPermission
-    case remindersPermission
     case musicPermission
     case finished
 }
-
-private let calendarService = CalendarService()
 
 struct OnboardingView: View {
     @State var step: OnboardingStep = .welcome
@@ -45,61 +43,17 @@ struct OnboardingView: View {
                         Task {
                             await requestAccessibilityPermission()
                             withAnimation(.easeInOut(duration: 0.6)) {
-                                step = .calendarPermission
+                                step = .musicPermission
                             }
                         }
                     },
                     onSkip: {
                         withAnimation(.easeInOut(duration: 0.6)) {
-                            step = .calendarPermission
+                            step = .musicPermission
                         }
                     }
                 )
                 .transition(.opacity)
-                
-            case .calendarPermission:
-                PermissionRequestView(
-                    icon: Image(systemName: "calendar"),
-                    title: "Enable Calendar Access",
-                    description: "LiuHai can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
-                    privacyNote: "Your calendar data is only used to show your events and is never shared.",
-                    onAllow: {
-                        Task {
-                                await requestCalendarPermission()
-                                withAnimation(.easeInOut(duration: 0.6)) {
-                                    step = .remindersPermission
-                                }
-                        }
-                    },
-                    onSkip: {
-                            withAnimation(.easeInOut(duration: 0.6)) {
-                                step = .remindersPermission
-                            }
-                    }
-                )
-                .transition(.opacity)
-
-                case .remindersPermission:
-                    PermissionRequestView(
-                        icon: Image(systemName: "checklist"),
-                        title: "Enable Reminders Access",
-                        description: "LiuHai can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
-                        privacyNote: "Your reminders data is only used to show your reminders and is never shared.",
-                        onAllow: {
-                            Task {
-                                await requestRemindersPermission()
-                                withAnimation(.easeInOut(duration: 0.6)) {
-                                    step = .musicPermission
-                                }
-                            }
-                        },
-                        onSkip: {
-                            withAnimation(.easeInOut(duration: 0.6)) {
-                                step = .musicPermission
-                            }
-                        }
-                    )
-                    .transition(.opacity)
                 
             case .musicPermission:
                 MusicControllerSelectionView(
@@ -117,18 +71,46 @@ struct OnboardingView: View {
             }
         }
         .frame(width: 400, height: 600)
+        .overlay(alignment: .top) { progressBar }
+    }
+
+    /// 欢迎页后面的三页，按出现的顺序。
+    private static let pages: [OnboardingStep] = [.accessibilityPermission, .musicPermission, .finished]
+
+    /// 窗口最上面一行：左边是返回按钮（回到上一页，第一页回到欢迎页），中间三个点表示一共三页、现在在第几页。欢迎页不显示。
+    @ViewBuilder
+    private var progressBar: some View {
+        if let index = Self.pages.firstIndex(of: step) {
+            HStack(spacing: 7) {
+                ForEach(Self.pages.indices, id: \.self) { i in
+                    Circle()
+                        .fill(i == index ? Color.effectiveAccent : Color.secondary.opacity(0.35))
+                        .frame(width: 7, height: 7)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+            .overlay(alignment: .leading) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        step = index == 0 ? .welcome : Self.pages[index - 1]
+                    }
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Back"))
+                .padding(.leading, 12)
+            }
+        }
     }
 
     // MARK: - Permission Request Logic
 
-    func requestCalendarPermission() async {
-        _ = try? await calendarService.requestAccess(to: .event)
-    }
-
-    func requestRemindersPermission() async {
-        _ = try? await calendarService.requestAccess(to: .reminder)
-    }
-    
     func requestAccessibilityPermission() async {
         await XPCHelperClient.shared.ensureAccessibilityAuthorization(promptIfNeeded: true)
     }

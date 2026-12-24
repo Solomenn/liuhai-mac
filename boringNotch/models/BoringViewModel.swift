@@ -128,6 +128,14 @@ class BoringViewModel: NSObject, ObservableObject {
         return max(0, menuBarHeight - currentHeight)
     }
 
+    /// 打开镜子：展开刘海（点系统弹窗时鼠标离开了刘海，刘海可能已经收起），切到主页标签（镜子只在主页里），打开摄像头。
+    private func showMirror() {
+        if notchState == .closed { open() }
+        coordinator.currentView = .home
+        isCameraExpanded = true
+        webcamManager.startSession()
+    }
+
     func toggleCameraPreview() {
         if isRequestingAuthorization {
             return
@@ -139,8 +147,7 @@ class BoringViewModel: NSObject, ObservableObject {
                 webcamManager.stopSession()
                 isCameraExpanded = false
             } else if webcamManager.cameraAvailable {
-                webcamManager.startSession()
-                isCameraExpanded = true
+                showMirror()
             }
 
         case .denied, .restricted:
@@ -166,7 +173,10 @@ class BoringViewModel: NSObject, ObservableObject {
 
         case .notDetermined:
             isRequestingAuthorization = true
-            webcamManager.checkAndRequestVideoAuthorization()
+            // 用户在系统弹窗里点了允许 → 直接打开镜子，不用再点一次镜子按钮
+            webcamManager.checkAndRequestVideoAuthorization { [weak self] in
+                self?.showMirror()
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 self.isRequestingAuthorization = false
             }
