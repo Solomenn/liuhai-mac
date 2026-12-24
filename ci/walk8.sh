@@ -20,5 +20,5 @@ stop; unset LIUHAI_FAKE_BATTERY; start; away; $B/Mouse click $CX 8; sleep 2; sho
 
 # 4. 没装的 Spotify
 stop; defaults write "$PREFS" mediaController -string "Spotify"; start; away; $B/Mouse chord 4 0 0; sleep 1; shot 84-hotkey; sleep 2; $B/Mouse click $CX 8; sleep 2; shot 84b-open; $B/Mouse click 582 154; sleep 2; $B/Mouse click 298 110; sleep 2; shot 84c-play-clicked
-$B/Mouse click 724 15; sleep 3; away; $B/Mouse click 188 180; sleep 1.5; shot 84d-media-settings; $B/Mouse click 780 118; sleep 1.5; shot 84e-source-menu; $B/Mouse key 53 0 0
+$B/Mouse click 724 15; sleep 3; away; $B/Mouse click 188 180; sleep 1.5; shot 84d-media-settings; $B/Mouse click 780 167; sleep 1.5; shot 84e-source-menu; $B/Mouse click 740 191; sleep 1; $B/Mouse key 53 0 0; sleep 1; shot 84f-after-click-youtube; say "source after clicking uninstalled: $(defaults read "$PREFS" mediaController)"
 defaults delete "$PREFS" mediaController
