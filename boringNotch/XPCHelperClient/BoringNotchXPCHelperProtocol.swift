@@ -23,5 +23,7 @@ import Foundation
     // 菜单栏图标（刘海用，助手里的 MenuBarItemsReader.swift 实现）：读出所有程序的菜单栏图标（JSON），按下某个程序的第 index 个图标
     func menuBarItems(with reply: @escaping (Data?) -> Void)
     func pressMenuBarItem(_ pid: Int32, index: Int, with reply: @escaping (Bool) -> Void)
+    // 给文件改名（刘海在沙盒里，不能改用户文件夹里的文件名）。改好了交回 nil，没改成交回原因
+    func renameFile(_ path: String, to newName: String, with reply: @escaping (String?) -> Void)
 }
 

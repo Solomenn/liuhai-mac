@@ -351,6 +351,7 @@ struct EventListView: View {
                 ForEach(filteredEvents) { event in
                     Button(action: {
                         if let url = event.calendarAppURL() {
+                            NotchDialog.closeNotch()
                             openURL(url)
                         }
                     }) {

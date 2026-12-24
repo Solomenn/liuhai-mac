@@ -387,8 +387,11 @@ final class ShelfItemViewModel: ObservableObject {
         for menuItem in menu.items {
             if menuItem.isSeparatorItem { continue }
             localize(menuItem)
-            menuItem.target = actionTarget
-            menuItem.action = #selector(MenuActionTarget.handle(_:))
+            // 有子菜单的（打开方式、图片操作）不设动作：点它才会展开子菜单；设了动作，一点菜单就关了
+            if menuItem.submenu == nil {
+                menuItem.target = actionTarget
+                menuItem.action = #selector(MenuActionTarget.handle(_:))
+            }
 
             if let submenu = menuItem.submenu {
                 for subItem in submenu.items {
@@ -453,6 +456,7 @@ final class ShelfItemViewModel: ObservableObject {
                         let config = NSWorkspace.OpenConfiguration()
 
                         let fileURLs = allSelectedURLs.filter { $0.isFileURL }
+                        NotchDialog.closeNotch()
                         do {
                             if !fileURLs.isEmpty {
                                 _ = try await fileURLs.accessSecurityScopedResources { _ in
@@ -507,6 +511,7 @@ final class ShelfItemViewModel: ObservableObject {
                         return nil
                     }
                     if !urls.isEmpty {
+                        NotchDialog.closeNotch()
                         await urls.accessSecurityScopedResources { accessibleURLs in
                             NSWorkspace.shared.activateFileViewerSelecting(accessibleURLs)
                         }
@@ -580,7 +585,7 @@ final class ShelfItemViewModel: ObservableObject {
                         })
                         if let bookmark = try? Bookmark(url: zipTempURL) {
                             let newItem = ShelfItem(kind: .file(bookmark: bookmark.data), isTemporary: true)
-                            ShelfStateViewModel.shared.add([newItem])
+                            NotchDialog.showInShelf(newItem)
                         } else {
                             // Fallback: reveal the temporary file in Finder
                             NSWorkspace.shared.activateFileViewerSelecting([zipTempURL])
@@ -764,39 +769,22 @@ final class ShelfItemViewModel: ObservableObject {
         
         @MainActor
         private func showRenameDialog(for item: ShelfItem) {
-            guard case let .file(bookmarkData) = item.kind else { return }
+            guard let fileURL = ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: item),
+                  let newName = RenameDialog.ask(name: fileURL.lastPathComponent) else { return }
             Task {
-                let bookmark = Bookmark(data: bookmarkData)
-                if let fileURL = bookmark.resolveURL() {
-                    // Start security-scoped access and keep it active until rename completes.
-                    let didStart = fileURL.startAccessingSecurityScopedResource()
-
-                    let savePanel = NSSavePanel()
-                    savePanel.title = String(localized: "Rename File")
-                    savePanel.prompt = String(localized: "Rename")
-                    savePanel.nameFieldStringValue = fileURL.lastPathComponent
-                    savePanel.directoryURL = fileURL.deletingLastPathComponent()
-                    NotchDialog.begin(savePanel) { response in
-                        if response == .OK, let newURL = savePanel.url {
-                            Task {
-                                do {
-                                    NSLog("🔐 Rename: moving from \(fileURL.path) to \(newURL.path) (securityScope=\(didStart))")
-
-                                    try FileManager.default.moveItem(at: fileURL, to: newURL)
-
-                                    if let newBookmark = try? Bookmark(url: newURL) {
-                                        ShelfStateViewModel.shared.updateBookmark(for: item, bookmark: newBookmark.data)
-                                    }
-                                } catch {
-                                    self.showErrorAlert(title: String(localized: "Rename Failed"), message: error.localizedDescription)
-                                }
-                                if didStart { fileURL.stopAccessingSecurityScopedResource() }
-                            }
-                        } else {
-                            if didStart { fileURL.stopAccessingSecurityScopedResource() }
-                        }
+                // 先自己改（暂存器自己做出来的文件，例如压缩包）；沙盒不让改 → 让 XPC 助手改
+                let newURL = fileURL.deletingLastPathComponent().appendingPathComponent(newName)
+                do {
+                    try FileManager.default.moveItem(at: fileURL, to: newURL)
+                } catch {
+                    if let message = await XPCHelperClient.shared.renameFile(path: fileURL.path, to: newName) {
+                        showErrorAlert(title: String(localized: "Rename Failed"), message: message)
+                        return
                     }
                 }
+                // 书签认的是文件本身，改名以后还能找到；重新读一次，再展开暂存器，让用户看到新名字
+                _ = ShelfStateViewModel.shared.resolveAndUpdateBookmark(for: item)
+                NotchDialog.showInShelf(item)
             }
         }
         
@@ -820,7 +808,7 @@ final class ShelfItemViewModel: ObservableObject {
                                 kind: .file(bookmark: bookmark.data),
                                 isTemporary: true
                             )
-                            ShelfStateViewModel.shared.add([newItem])
+                            NotchDialog.showInShelf(newItem)
                         }
                     }
                 } catch {
@@ -850,7 +838,7 @@ final class ShelfItemViewModel: ObservableObject {
                                 kind: .file(bookmark: bookmark.data),
                                 isTemporary: true
                             )
-                            ShelfStateViewModel.shared.add([newItem])
+                            NotchDialog.showInShelf(newItem)
                         }
                     }
                 } catch {
@@ -904,7 +892,7 @@ final class ShelfItemViewModel: ObservableObject {
             
             // Custom size field (initially hidden)
             let customSizeField = NSTextField(frame: NSRect(x: 285, y: 103, width: 85, height: 22))
-            customSizeField.placeholderString = "e.g., 1920"
+            customSizeField.placeholderString = String(localized: "e.g. 1920")
             customSizeField.font = .systemFont(ofSize: 12)
             customSizeField.isHidden = true
             accessoryView.addSubview(customSizeField)
@@ -957,10 +945,16 @@ final class ShelfItemViewModel: ObservableObject {
                 qualityLabel.isHidden = !showCompression
             }
             
+            // 自定义大小：输入框只留数字；没填、或者填的是 0 → 「转换」是灰的
             let updateCustomSizeVisibility = {
-                let sizeIndex = imageSizePopup.indexOfSelectedItem
-                customSizeField.isHidden = sizeIndex != 4 // Show only for "Custom..."
+                let isCustom = imageSizePopup.indexOfSelectedItem == 4
+                customSizeField.isHidden = !isCustom
+                let digits = customSizeField.stringValue.filter { "0123456789".contains($0) }
+                if digits != customSizeField.stringValue { customSizeField.stringValue = digits }
+                alert.buttons[0].isEnabled = !isCustom || (Int(digits) ?? 0) > 0
             }
+            let customSizeWatcher = TextFieldWatcher(onChange: updateCustomSizeVisibility)
+            customSizeField.delegate = customSizeWatcher
             
             // Create a target object to handle slider value changes
             class SliderHandler: NSObject {
@@ -1003,7 +997,7 @@ final class ShelfItemViewModel: ObservableObject {
             
             alert.accessoryView = accessoryView
             
-            let response = NotchDialog.run(alert)
+            let response = withExtendedLifetime(customSizeWatcher) { NotchDialog.run(alert) }
             
             if response == .alertFirstButtonReturn {
                 // Get selected options
@@ -1058,7 +1052,7 @@ final class ShelfItemViewModel: ObservableObject {
                                     kind: .file(bookmark: bookmark.data),
                                     isTemporary: true
                                 )
-                                ShelfStateViewModel.shared.add([newItem])
+                                NotchDialog.showInShelf(newItem)
                             }
                         }
                     } catch {

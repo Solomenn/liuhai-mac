@@ -166,8 +166,9 @@ struct BatteryMenuView: View {
 
     private func openBatteryPreferences() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.battery") {
-            openURL(url)
             onDismiss()
+            NotchDialog.closeNotch()
+            openURL(url)
         }
     }
 }

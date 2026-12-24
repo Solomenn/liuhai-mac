@@ -15,10 +15,12 @@ enum ShelfActionService {
     static func open(_ item: ShelfItem) {
         switch item.kind {
         case .file(let bookmark):
+            NotchDialog.closeNotch()
             handleBookmarkedFile(bookmark) { url in
                 NSWorkspace.shared.open(url)
             }
         case .link(let url):
+            NotchDialog.closeNotch()
             NSWorkspace.shared.open(url)
         case .text(let string):
             NSPasteboard.general.clearContents()

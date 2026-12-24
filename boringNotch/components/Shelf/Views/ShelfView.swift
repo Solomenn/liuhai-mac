@@ -12,7 +12,6 @@ struct ShelfView: View {
     @EnvironmentObject var vm: BoringViewModel
     @StateObject var tvm = ShelfStateViewModel.shared
     @StateObject var selection = ShelfSelectionModel.shared
-    @StateObject private var quickLookService = QuickLookService()
     private let spacing: CGFloat = 8
 
     var body: some View {
@@ -25,11 +24,6 @@ struct ShelfView: View {
                     handleDrop(providers: providers)
                 }
         }
-        // Bind Quick Look to shelf selection
-        .onChange(of: selection.selectedIDs) {
-            updateQuickLookSelection()
-        }
-        .quickLookPresenter(using: quickLookService)
     }
     
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -39,25 +33,6 @@ struct ShelfView: View {
         return true
     }
     
-    private func updateQuickLookSelection() {
-        guard quickLookService.isQuickLookOpen && !selection.selectedIDs.isEmpty else { return }
-        
-        let selectedItems = selection.selectedItems(in: tvm.items)
-        let urls: [URL] = selectedItems.compactMap { item in
-            if let fileURL = item.fileURL {
-                return fileURL
-            }
-            if case .link(let url) = item.kind {
-                return url
-            }
-            return nil
-        }
-        
-        if !urls.isEmpty {
-            quickLookService.updateSelection(urls: urls)
-        }
-    }
-
     var panel: some View {
         RoundedRectangle(cornerRadius: 16)
             .stroke(
@@ -103,7 +78,6 @@ struct ShelfView: View {
                     HStack(spacing: spacing) {
                         ForEach(tvm.items) { item in
                             ShelfItemView(item: item, isMissing: tvm.missingIDs.contains(item.id))
-                                .environmentObject(quickLookService)
                                 .transition(Motion.item)
                         }
                     }

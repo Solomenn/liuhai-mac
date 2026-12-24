@@ -116,7 +116,7 @@ struct MusicSlotConfigurationView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Drag a control onto a slot")
+                Text("Click a control to add it to an empty slot, or drag it onto a slot")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -142,11 +142,10 @@ struct MusicSlotConfigurationView: View {
                                     return NSItemProvider(object: NSString(string: "control:\(control.rawValue)"))
                                 }
                                 .onTapGesture {
-                                    if let idx = musicControlSlots.firstIndex(of: .none) {
-                                        updateSlot(control, at: idx)
-                                    } else {
-                                        withAnimation { updateSlot(control, at: 0) }
-                                    }
+                                    // 点一下：已经在格子里 → 不变；有空格 → 放进第一个空格；格子满了 → 不变（想换掉某一格就拖过去）
+                                    guard !musicControlSlots.contains(control),
+                                          let idx = musicControlSlots.firstIndex(of: .none) else { return }
+                                    updateSlot(control, at: idx)
                                 }
 
                                 Text(LocalizedStringKey(control.label))

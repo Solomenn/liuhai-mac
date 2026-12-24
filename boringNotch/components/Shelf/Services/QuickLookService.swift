@@ -4,131 +4,53 @@
 //
 //  Created by Alexander on 2025-10-07.
 //
+//  暂存器的「快速查看」：直接打开系统的预览窗口 QLPreviewPanel。
+//    （原来用 SwiftUI 的 quickLookPreview，它要求刘海的窗口是当前窗口，而刘海的窗口从来不会变成当前窗口，所以什么都不出现）
+//  按时间顺序：收起刘海、把程序切到前台（NotchDialog.prepare）→ 打开预览窗口 → 用户按 Esc、空格或点关闭 → 把程序切回后台（NotchDialog.finish）
+//
 
-import Foundation
-import UniformTypeIdentifiers
-import SwiftUI
-import QuickLookUI
 import AppKit
+import QuickLookUI
 
 @MainActor
-final class QuickLookService: ObservableObject {
-    @Published var urls: [URL] = []
-    @Published var selectedURL: URL?
+final class QuickLookService: NSObject {
+    static let shared = QuickLookService()
 
-    @Published var isQuickLookOpen: Bool = false
-
-    private var previewPanel: QLPreviewPanel?
-    private var dataSource: QuickLookDataSource?
+    private var urls: [URL] = []
+    /// 开始访问了、预览窗口关掉时要停止访问的文件（沙盒要求）。
     private var accessingURLs: [URL] = []
-    private var previewPanelObserver: Any?
 
-    func show(urls: [URL], selectFirst: Bool = true, slideshow: Bool = false) {
-        guard !urls.isEmpty else { return }
-        stopAccessingCurrentURLs()
-        accessingURLs = urls.filter { url in
-            if url.isFileURL {
-                return url.startAccessingSecurityScopedResource()
-            }
-            return true
-        }
-        self.urls = accessingURLs
-        self.isQuickLookOpen = true
-        if selectFirst {
-            self.selectedURL = accessingURLs.first
-        }
-        // Observe the shared Quick Look preview panel closing so we can relinquish security scope
-        let panel = QLPreviewPanel.shared()
-        // Remove any existing observer for previous panel
-        if let prev = previewPanel {
-            NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: prev)
-        }
-        previewPanel = panel
-        NotificationCenter.default.addObserver(self, selector: #selector(previewPanelWillClose(_:)), name: NSWindow.willCloseNotification, object: panel)
-    }
-
-    func hide() {
-        stopAccessingCurrentURLs()
-        selectedURL = nil
-        urls.removeAll()
-        isQuickLookOpen = false
-        if let panel = previewPanel, panel.isVisible {
-            panel.orderOut(nil)
-        }
-        if let panel = previewPanel {
-            NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: panel)
-            previewPanel = nil
-        }
-    }
-    
-    private func stopAccessingCurrentURLs() {
-        NSLog("Stopping access to \(accessingURLs.count) URLs")
-        for url in accessingURLs where url.isFileURL {
-            url.stopAccessingSecurityScopedResource()
-        }
-        accessingURLs.removeAll()
-        // If Quick Look panel was closed externally, also remove observer and clear reference
-        if let panel = previewPanel {
-            NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: panel)
-            previewPanel = nil
-        }
-    }
-    
-    func showQuickLook(urls: [URL]) {
-        show(urls: urls, selectFirst: true, slideshow: false)
-    }
-
-    func updateSelection(urls: [URL]) {
-        guard isQuickLookOpen else { return }
-    show(urls: urls, selectFirst: true)
-    }
-}
-
-extension QuickLookService {
-    @objc private func previewPanelWillClose(_ notification: Notification) {
-        guard let panel = notification.object as? QLPreviewPanel, panel === previewPanel else { return }
-        // Ensure cleanup happens on main actor
-        Task { @MainActor in
-            stopAccessingCurrentURLs()
-            selectedURL = nil
-            urls.removeAll()
-            isQuickLookOpen = false
-            // Remove observer and clear reference
-            NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: panel)
-            previewPanel = nil
-        }
-    }
-}
-
-struct QuickLookPresenter: ViewModifier {
-    @ObservedObject var service: QuickLookService
-
-    func body(content: Content) -> some View {
-        content
-            .quickLookPreview($service.selectedURL, in: service.urls)
-    }
-}
-
-extension View {
-    func quickLookPresenter(using service: QuickLookService) -> some View {
-        self.modifier(QuickLookPresenter(service: service))
-    }
-}
-
-
-final class QuickLookDataSource: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
-    private let urls: [URL]
-
-    init(urls: [URL]) {
+    /// 打开预览窗口，显示 urls 里的第一个，左右方向键换别的。
+    func show(urls: [URL]) {
+        guard !urls.isEmpty, let panel = QLPreviewPanel.shared() else { return }
+        stopAccessing()
+        accessingURLs = urls.filter { $0.isFileURL && $0.startAccessingSecurityScopedResource() }
         self.urls = urls
-        super.init()
+
+        NotchDialog.prepare()
+        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: panel)
+        NotificationCenter.default.addObserver(self, selector: #selector(panelWillClose), name: NSWindow.willCloseNotification, object: panel)
+        panel.dataSource = self
+        panel.reloadData()
+        panel.currentPreviewItemIndex = 0
+        panel.makeKeyAndOrderFront(nil)
     }
 
-    nonisolated func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
-        return urls.count
+    @objc private func panelWillClose(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: notification.object)
+        stopAccessing()
+        NotchDialog.finish()
     }
-    nonisolated func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
-        guard index >= 0 && index < urls.count else { return nil }
-        return urls[index] as QLPreviewItem
+
+    private func stopAccessing() {
+        for url in accessingURLs { url.stopAccessingSecurityScopedResource() }
+        accessingURLs.removeAll()
+    }
+}
+
+extension QuickLookService: @preconcurrency QLPreviewPanelDataSource {
+    func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int { urls.count }
+    func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> (any QLPreviewItem)! {
+        urls.indices.contains(index) ? urls[index] as NSURL : nil
     }
 }

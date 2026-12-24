@@ -12,6 +12,8 @@ import AppKit
 extension Notification.Name {
     /// NotchDialog 要打开窗口时发出，每个 ContentView 收到就把自己的刘海收起来。
     static let closeNotchForDialog = Notification.Name("closeNotchForDialog")
+    /// NotchDialog.showInShelf 发出，收着的刘海收到就展开。
+    static let openNotchForShelf = Notification.Name("openNotchForShelf")
 }
 
 @MainActor
@@ -34,14 +36,28 @@ enum NotchDialog {
         return alert.runModal()
     }
 
-    private static func prepare() {
+    /// 收起刘海。打开了别的程序的窗口（文件、日历、访达）时调用，刘海不挡在它上面。
+    static func closeNotch() {
         NotificationCenter.default.post(name: .closeNotchForDialog, object: nil)
+    }
+
+    /// 让用户看到做成了：把 item 放进暂存器（已经在里面 → 不重复放）并选中，刘海展开到暂存器。
+    /// 用在压缩、转换图片、去掉背景、生成 PDF 做好新文件以后，和给文件改名以后。
+    static func showInShelf(_ item: ShelfItem) {
+        ShelfStateViewModel.shared.add([item])
+        ShelfSelectionModel.shared.selectSingle(item)
+        BoringViewCoordinator.shared.currentView = .shelf
+        NotificationCenter.default.post(name: .openNotchForShelf, object: nil)
+    }
+
+    static func prepare() {
+        closeNotch()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     /// 设置窗口还开着 → 程序留在前台；没开着 → 切回后台（程序坞里的图标消失）。
-    private static func finish() {
+    static func finish() {
         if SettingsWindowController.shared.window?.isVisible == true { return }
         NSApp.setActivationPolicy(.accessory)
         NSApp.deactivate()

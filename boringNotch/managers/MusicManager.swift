@@ -677,6 +677,7 @@ class MusicManager: ObservableObject {
         let workspace = NSWorkspace.shared
         if let appURL = workspace.urlForApplication(withBundleIdentifier: bundleID) {
             let configuration = NSWorkspace.OpenConfiguration()
+            Task { @MainActor in NotchDialog.closeNotch() }
             workspace.openApplication(at: appURL, configuration: configuration) { (app, error) in
                 if let error = error {
                     print("Failed to launch app with bundle ID: \(bundleID), error: \(error)")

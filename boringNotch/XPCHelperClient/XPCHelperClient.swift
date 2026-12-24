@@ -276,6 +276,22 @@ final class XPCHelperClient: NSObject {
             return false
         }
     }
+
+    /// 让助手把 path 指向的文件改名成 newName。改好了返回 nil，没改成返回原因。
+    nonisolated func renameFile(path: String, to newName: String) async -> String? {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.renameFile(path, to: newName) { message in
+                    continuation.resume(returning: message)
+                }
+            }
+        } catch {
+            return error.localizedDescription
+        }
+    }
 }
 
 extension Notification.Name {

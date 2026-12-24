@@ -228,6 +228,9 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .closeNotchForDialog)) { _ in
             vm.close()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .openNotchForShelf)) { _ in
+            if vm.notchState == .closed { doOpen() }
+        }
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 

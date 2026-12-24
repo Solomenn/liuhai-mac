@@ -18,7 +18,6 @@ struct ShelfItemView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var selection = ShelfSelectionModel.shared
     @StateObject private var viewModel: ShelfItemViewModel
-    @EnvironmentObject private var quickLookService: QuickLookService
     @State private var showStack = false
     @State private var cachedPreviewImage: NSImage?
     @State private var debouncedDropTarget = false
@@ -92,7 +91,7 @@ struct ShelfItemView: View {
                 }
             }
             viewModel.onQuickLookRequest = { urls in
-                quickLookService.show(urls: urls, selectFirst: true)
+                QuickLookService.shared.show(urls: urls)
             }
         }
         .onChange(of: viewModel.thumbnail) { _, _ in
@@ -101,7 +100,6 @@ struct ShelfItemView: View {
                 cachedPreviewImage = await renderDragPreview()
             }
         }
-        .quickLookPresenter(using: quickLookService)
     }
 
     // MARK: - View Components
