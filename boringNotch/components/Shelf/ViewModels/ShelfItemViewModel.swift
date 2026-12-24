@@ -752,7 +752,7 @@ final class ShelfItemViewModel: ObservableObject {
                                 try await NSWorkspace.shared.open([fileURL], withApplicationAt: appURL, configuration: config)
                             }
                         } catch {
-                            showErrorAlert(title: String(localized: "Could Not Open the File"), message: error.localizedDescription)
+                            self.showErrorAlert(title: String(localized: "Could Not Open the File"), message: error.localizedDescription)
                         }
                     }
                 }
@@ -788,7 +788,7 @@ final class ShelfItemViewModel: ObservableObject {
                                         ShelfStateViewModel.shared.updateBookmark(for: item, bookmark: newBookmark.data)
                                     }
                                 } catch {
-                                    showErrorAlert(title: String(localized: "Rename Failed"), message: error.localizedDescription)
+                                    self.showErrorAlert(title: String(localized: "Rename Failed"), message: error.localizedDescription)
                                 }
                                 if didStart { fileURL.stopAccessingSecurityScopedResource() }
                             }
