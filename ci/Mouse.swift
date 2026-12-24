@@ -1,7 +1,7 @@
 // 测试用：模拟鼠标
-// 用法：Mouse release 0 0（松开所有修饰键）/ down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
+// 用法：Mouse media 键的编号 0（按媒体键）/ release 0 0（松开所有修饰键）/ down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
 // （x、y 以主屏幕左上角为原点；scroll 的行数为负是往下滚）
-import CoreGraphics
+import AppKit
 import Foundation
 
 @main
@@ -82,6 +82,14 @@ enum Main {
                 usleep(50_000)
             }
             releaseModifiers()
+        case "media":   // 按一下媒体键：a[2] 是键的编号（0 音量加、1 音量减、7 静音、2 亮度加、3 亮度减）
+            for down in [true, false] {
+                let flags = NSEvent.ModifierFlags(rawValue: down ? 0xA00 : 0xB00)
+                let data1 = (Int(a[2])! << 16) | ((down ? 0xA : 0xB) << 8)
+                NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil, subtype: 8, data1: data1, data2: -1)?
+                    .cgEvent?.post(tap: .cghidEventTap)
+                usleep(50_000)
+            }
         case "release":  // 松开所有修饰键
             releaseModifiers()
         default:
