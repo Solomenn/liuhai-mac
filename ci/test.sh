@@ -84,5 +84,8 @@ sleep 1.5
 shot 07-after-deny
 check agent-deny "$(grep -c '"behavior":"deny"' $S/06-agent-ask-again.txt)" 1
 
+# 收起刘海，再看一次收起时的歌词（歌词是启动时去 LRCLIB 查的，测试机网络慢时第一张截图可能还没查到）
+$B/Mouse move $CX 600; sleep 2
+shot 08-closed-lyrics-later
 pgrep -x LiuHai >/dev/null && check still-running yes yes || check still-running no yes
 log show --last 5m --predicate 'process == "LiuHai" OR process == "BoringNotchXPCHelper"' --style compact > $S/app-log.txt 2>&1 || true
