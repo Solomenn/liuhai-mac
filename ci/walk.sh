@@ -64,7 +64,7 @@ away; send 26e-early "$(bash_req 'npm test' app 跑测试)"; sleep 0.4; $B/Mouse
 check shortcut-ignored-in-first-second "$(cat $S/26e-early.txt)" ""
 sleep 2; $B/Mouse chord 53 0 0; sleep 1.5; check shortcut-after-first-second "$(grep -c deny $S/26e-early.txt)" 1
 
-# 没放歌时收起：橙色终端图标在哪里
+# 没放歌时收起：橙色的“等你回答”在哪里
 pkill -x FakePlayer; sleep 12; away; shot 27-no-music
 send 27-nomusic "$(bash_req 'npm test' app 跑测试)"; sleep 2.5
 $B/Mouse click 788 55; sleep 1; away; shot 27b-no-music-collapsed

@@ -170,7 +170,7 @@ final class AgentApprovalManager: ObservableObject {
         queue.append(request)
         watchForCancel(request.id, connection)
         Task {
-            try? await Task.sleep(for: .seconds(Self.timeoutSeconds))
+            try? await Task.sleep(for: .seconds(Self.timeoutSeconds), tolerance: .zero)   // 不加 tolerance: .zero，系统为了省电会晚几秒才叫醒
             self.reply(to: request.id, json: "{}")
         }
     }
@@ -244,8 +244,7 @@ final class AgentApprovalManager: ObservableObject {
 /// 刘海展开后显示的“是否允许”，从上到下：
 ///   工具名和文件夹名，右边是“后面还有几个”和收起按钮
 ///   要做的事（一行一行，见 AgentApprovalManager.Request.lines），下面一行灰字是 Claude Code 写的说明；放不下时上下滚动
-///   一条随时间变短的细条，右边写着还剩几秒：60 秒用完时变成 0
-///   左边 ✗（拒绝），右边 ✓（允许），两个按钮分开放在两头，按钮上写着各自的快捷键
+///   左边 ✗（拒绝），右边 ✓（允许），两个按钮分开放在两头，按钮上写着各自的快捷键；中间是一条随时间变短的细条和还剩几秒，60 秒用完时变成 0
 /// 每个请求出现后的头 1 秒，✗ 和 ✓ 是灰的、点了没反应，快捷键也不生效：防止面板突然展开时，你本来要点下面窗口的那一下点到了按钮上。
 /// （刘海的窗口不会变成当前窗口，系统的悬停提示出不来，所以说明都直接写在面板上）
 struct AgentApprovalView: View {
@@ -297,29 +296,15 @@ struct AgentApprovalView: View {
                 .scrollIndicatorsFlash(onAppear: true)
                 .id(request.id)   // 换到下一个请求时，从头开始显示
 
-                TimelineView(.animation(minimumInterval: 0.5)) { timeline in
-                    let left = max(0, AgentApprovalManager.timeoutSeconds - timeline.date.timeIntervalSince(request.createdAt))
-                    HStack(spacing: 8) {
-                        GeometryReader { geo in
-                            Capsule()
-                                .fill(Color.gray.opacity(0.6))
-                                .frame(width: geo.size.width * left / AgentApprovalManager.timeoutSeconds)
-                        }
-                        .frame(height: 3)
-                        Text("\(Int(left.rounded())) s left")
-                            .font(.system(size: 10).monospacedDigit())
-                            .foregroundStyle(.gray)
-                            .fixedSize()
-                    }
-                }
-
-                HStack {
+                HStack(spacing: 16) {
                     decisionButton(icon: "xmark", label: "Deny", color: .red, name: .agentDeny) { manager.decide(allow: false) }
-                    Spacer()
+                        .disabled(!ready)
+                        .opacity(ready ? 1 : 0.4)
+                    countdown(for: request)
                     decisionButton(icon: "checkmark", label: "Allow", color: .green, name: .agentAllow) { manager.decide(allow: true) }
+                        .disabled(!ready)
+                        .opacity(ready ? 1 : 0.4)
                 }
-                .disabled(!ready)
-                .opacity(ready ? 1 : 0.4)
             }
             .padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -329,6 +314,25 @@ struct AgentApprovalView: View {
                 if !Task.isCancelled { manager.setReady(viewID: viewID, requestID: request.id) }
             }
             .onDisappear { manager.setReady(viewID: viewID, requestID: nil) }
+        }
+    }
+
+    /// ✗ 和 ✓ 中间的倒计时：一条随时间变短的细条，右边写着还剩几秒。
+    private func countdown(for request: AgentApprovalManager.Request) -> some View {
+        TimelineView(.animation(minimumInterval: 0.5)) { timeline in
+            let left = max(0, AgentApprovalManager.timeoutSeconds - timeline.date.timeIntervalSince(request.createdAt))
+            HStack(spacing: 8) {
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(Color.gray.opacity(0.6))
+                        .frame(width: geo.size.width * left / AgentApprovalManager.timeoutSeconds)
+                }
+                .frame(height: 3)
+                Text("\(Int(left.rounded())) s left")
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.gray)
+                    .fixedSize()
+            }
         }
     }
 

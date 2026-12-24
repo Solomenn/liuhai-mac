@@ -12,7 +12,7 @@
 curl -fsSL https://raw.githubusercontent.com/Solomenn/liuhai-mac/main/install.sh | bash
 ```
 
-第一次打开后，在「系统设置 → 隐私与安全性 → 辅助功能」里打开刘海，菜单栏图标功能才能读到图标。
+第一次打开后，在「系统设置 → 隐私与安全性 → 辅助功能」里打开 LiuHai（刘海在系统设置里显示的名字），菜单栏图标功能才能读到图标。
 
 ## 让 Claude Code 在刘海里问你
 
