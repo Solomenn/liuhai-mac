@@ -94,3 +94,5 @@ $B/Mouse click $CX 467; sleep 2; shot 29b-onboarding-next
 stop
 defaults write "$PREFS" firstLaunch -bool NO
 start
+
+bash ci/walk2.sh
