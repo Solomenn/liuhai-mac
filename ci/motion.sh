@@ -22,7 +22,7 @@ sleep 3
 run() {
   stop; start; away
   rec 1-open-close 7;  $B/Mouse hover $CX 8; sleep 2.6; $B/Mouse move $CX 600; done_rec
-  $B/Mouse click $CX 8; sleep 2
+  rec 1b-open-again 5; $B/Mouse hover $CX 8; done_rec; away; $B/Mouse click $CX 8; sleep 2
   rec 2-tabs 6;        $B/Mouse click 297 15; sleep 1.5; $B/Mouse click 247 15; done_rec
   rec 3-pause-play 6;  $B/Mouse click 582 154; sleep 1.8; $B/Mouse click 582 154; done_rec
   rec 4-next-song 6;   $B/Mouse click 622 154; done_rec

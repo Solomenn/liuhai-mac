@@ -426,7 +426,8 @@ struct AgentPendingMarker: View {
             .foregroundStyle(.orange)
             .frame(height: 16)
             .padding(.bottom, 6)
-            .transition(Motion.drop)
+            // 晚 0.2 秒再出现：请求刚来时刘海马上会展开，不用先闪一下这行字；展开以后又收起来，才看得到它
+            .transition(.asymmetric(insertion: Motion.drop.animation(Motion.content.delay(0.2)), removal: .opacity.animation(.easeOut(duration: 0.1))))
         }
     }
 }

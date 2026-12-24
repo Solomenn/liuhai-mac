@@ -431,6 +431,7 @@ struct ContentView: View {
                     width: max(0, vm.effectiveClosedNotchHeight - 12),
                     height: max(0, vm.effectiveClosedNotchHeight - 12)
                 )
+                .zIndex(1)   // 收起时封面从大变小飞回来，要盖在中间那块黑色上面，不然会缺一个角
 
             Rectangle()
                 .fill(.black)
