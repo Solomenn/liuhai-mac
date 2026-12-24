@@ -9,6 +9,8 @@ stop() { pkill -9 -x LiuHai; pkill -9 -f BoringNotchXPCHelper; sleep 2; }
 start() { LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1 & sleep 9; }
 away() { $B/Mouse move $CX 600; sleep 1.5; }
 killall UserNotificationCenter universalAccessAuthWarn 2>/dev/null
+# 上一轮留下的权限弹窗还在屏幕中间：两种样子（按钮左右排、上下排）各点几次「不允许」
+for n in 1 2 3; do $B/Mouse click 453 280; sleep 1; $B/Mouse click $CX 316; sleep 1; done
 for T in Calendar Reminders Camera; do tccutil reset $T; done > /dev/null 2>&1   # 上一轮点过的允许 / 不允许都忘掉，这一轮重新问
 
 # 设置其余几页（齿轮在展开的刘海右上角）
@@ -51,11 +53,15 @@ osascript -e 'tell application "Finder" to close every window' 2>/dev/null
 # 日历打开、镜子打开、还没问过权限：刘海里应该写着需要日历权限和「允许」→ 点「允许」→ 弹窗里点不允许 → 再展开，应该变成「打开系统设置」
 stop; defaults write "$PREFS" showCalendar -bool YES; defaults write "$PREFS" showMirror -bool YES; defaults write "$PREFS" openShelfByDefault -bool NO; start
 away; $B/Mouse click $CX 8; sleep 3; shot 33-calendar-not-asked
-$B/Mouse click 700 131; sleep 3; shot 33b-after-allow
-$B/Mouse click $CX 316; sleep 2; shot 33c-reminders; $B/Mouse click $CX 316; sleep 2; away
-$B/Mouse click $CX 8; sleep 3; shot 33d-calendar-denied
-$B/Mouse click 297 15; sleep 1; $B/Mouse click 690 15; sleep 3; shot 33e-after-mirror-click
-$B/Mouse click 455 280; sleep 2; shot 33f-camera-denied
+$B/Mouse click 694 149; sleep 3; shot 33b-calendar-asked      # 点刘海里的「允许」→ 弹出日历询问
+$B/Mouse click $CX 316; sleep 2.5; $B/Mouse click 453 280; sleep 2; away   # 日历、提醒事项都点不允许
+$B/Mouse click $CX 8; sleep 3; shot 33c-calendar-denied       # 应该变成「打开系统设置」
+away; tccutil reset Calendar > /dev/null; tccutil reset Reminders > /dev/null; stop; start
+away; $B/Mouse click $CX 8; sleep 3; $B/Mouse click 694 149; sleep 3
+$B/Mouse click $CX 282; sleep 2.5; $B/Mouse click 571 280; sleep 2.5; away   # 日历、提醒事项都点允许
+$B/Mouse click $CX 8; sleep 3; shot 33d-calendar-allowed      # 应该是真的「今天无日程」
+$B/Mouse click 297 15; sleep 1; $B/Mouse click 690 15; sleep 3; shot 33e-camera-asked
+$B/Mouse click 571 280; sleep 2.5; shot 33f-camera-allowed    # 允许以后：刘海展开、切回主页（测试机没有摄像头，看不到画面）
 
 # 引导页：欢迎 → 辅助功能 → 音乐 → 返回到辅助功能 → 音乐 → 完成
 stop; defaults delete "$PREFS"; start
