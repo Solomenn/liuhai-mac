@@ -318,6 +318,7 @@ struct AgentApprovalView: View {
                         if vm.dragDetectorTargeting {
                             RoundedRectangle(cornerRadius: 16)
                                 .stroke(Color.accentColor.opacity(0.9), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10]))
+                                .padding(-8)   // 虚线框画在内容外面一圈，不压住文字和按钮
                                 .allowsHitTesting(false)
                         }
                     }

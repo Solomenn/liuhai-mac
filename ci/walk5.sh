@@ -44,7 +44,7 @@ $B/Mouse click 760 95; sleep 1; shot 51e-click-blank
 
 # 8：压缩成功；原文件读不了时压缩失败
 $B/Mouse rclick 440 95; sleep 1.5; $B/Mouse click 483 283; sleep 3; shot 52-compressed
-chmod 000 ~/shelf-test/photo.png
+chmod 000 ~/shelf-test/photo.png; away; openshelf
 $B/Mouse rclick 440 95; sleep 1.5; $B/Mouse click 483 283; sleep 3; shot 52b-compress-failed
 $B/Mouse key 36 0 0; sleep 1.5; chmod 644 ~/shelf-test/photo.png; shot 52c-after-ok
 
@@ -72,8 +72,9 @@ away; defaults write "$PREFS" boringShelf -bool YES
 # 9：README 里的卸载命令，从 README 里原样取出来运行（“卸载”那一节的第二段代码）
 if [ "$(python3 -c 'print(open("README.md").read().split("## 卸载")[1].count("```bash"))')" = 2 ]; then
   python3 -c 'print(open("README.md").read().split("## 卸载")[1].split("```bash")[2].split("```")[0])' > /tmp/uninstall.sh
+  ps -axo pid,ppid,lstart,command | grep -i "[l]iuhai" > $S/57-ps-before.txt
   bash /tmp/uninstall.sh > $S/57-uninstall.txt 2>&1; sleep 2
   for f in /Applications/LiuHai.app ~/Library/Keychains/liuhai-signing.keychain-db ~/Library/Containers/com.solomenn.liuhai; do [ -e "$f" ] && say "left: $f" || say "gone: $f"; done
-  pgrep -x LiuHai > /dev/null && say "still running after uninstall" ; security list-keychains -d user >> $S/result.txt
+  pgrep -x LiuHai > /dev/null && say "still running after uninstall"; ps -axo pid,ppid,lstart,command | grep -i "[l]iuhai" > $S/57-ps-after.txt; security list-keychains -d user >> $S/result.txt
 fi
 osascript -e 'tell application "Finder" to close every window' 2>/dev/null
