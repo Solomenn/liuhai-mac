@@ -86,9 +86,14 @@ final class ShelfStateViewModel: ObservableObject {
                 self?.add(dropped)
                 self?.isLoading = false
             }
-            // 新文件排在最右边，一排放不下时看不见 → 滚到它那里
+            // 滚到刚放进来的文件那里：
+            //   新文件 → 排在最右边，一排放不下时看不见
+            //   暂存器里已经有的文件 → 不会再放一份，滚到已有的那一个
             try? await Task.sleep(for: .milliseconds(100))
-            await MainActor.run { ShelfSelectionModel.shared.scrollTarget = dropped.last?.id }
+            await MainActor.run {
+                guard let key = dropped.last?.identityKey else { return }
+                ShelfSelectionModel.shared.scrollTarget = self?.items.first { $0.identityKey == key }?.id
+            }
         }
     }
 
