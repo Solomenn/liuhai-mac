@@ -13,14 +13,26 @@ struct TabButton: View {
     let selected: Bool
     let onClick: () -> Void
     
+    /// 鼠标停在这个标签按钮上：图标右边显示标签名字。
+    /// （刘海的窗口不会变成当前窗口，系统的悬停提示在这里出不来，所以自己显示）
+    @State private var hovering = false
+
     var body: some View {
         Button(action: onClick) {
-            Image(systemName: icon)
-                .padding(.horizontal, 15)
-                .contentShape(Capsule())
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                if hovering {
+                    Text(label)
+                        .font(.system(size: 11, weight: .medium))
+                        .fixedSize()
+                }
+            }
+            .padding(.horizontal, 15)
+            .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())
-        .help(label)   // 鼠标停在标签按钮上，显示标签的名字
+        .onHover { hovering = $0 }
+        .animation(.smooth(duration: 0.2), value: hovering)
     }
 }
 

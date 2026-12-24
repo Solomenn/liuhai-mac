@@ -81,6 +81,11 @@ enum Main {
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
+            // 松开 ⌃⌥：发一个没有任何修饰键的“修饰键变化”事件，不然系统以为 ⌃ 还按着，下一次点鼠标会变成按住 ⌃ 点（弹出右键菜单）
+            let release = CGEvent(source: nil)
+            release?.type = .flagsChanged
+            release?.flags = []
+            release?.post(tap: .cghidEventTap)
         default:
             break
         }

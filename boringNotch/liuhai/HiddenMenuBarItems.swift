@@ -115,10 +115,14 @@ final class HiddenMenuBarItemsManager: ObservableObject {
         return item.label.isEmpty ? name : "\(name)：\(item.label)"
     }
 
-    /// 图标下面那行小字：有说明文字（例如 Control Center 的 Wi-Fi、电池）→ 说明文字；没有 → 程序名。
+    /// 图标下面那行小字：
+    ///   刘海自己的图标 → 程序名（它的说明文字是图标的名字 sparkle，看不懂）
+    ///   有说明文字（例如 Control Center 的 Wi-Fi、电池）→ 说明文字
+    ///   没有说明文字 → 程序名
     /// 同一个程序的好几个图标、Control Center 管的所有系统图标，程序图标都一样，靠这行小字分开。
     static func caption(for item: MenuBarItemInfo) -> String {
-        item.label.isEmpty ? appName(for: item) : item.label
+        if item.pid == ProcessInfo.processInfo.processIdentifier || item.label.isEmpty { return appName(for: item) }
+        return item.label
     }
 
     private static func appName(for item: MenuBarItemInfo) -> String {

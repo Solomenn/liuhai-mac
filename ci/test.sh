@@ -39,7 +39,8 @@ $B/ListItems > $S/menubar-items.txt
 FAKE_X=$(awk '$1 ~ /^Dummy/ { r = $2 + $4; if (r > m) m = r } END { print m + 2 }' $S/menubar-items.txt)
 echo "fake notch right x: $FAKE_X" >> $S/result.txt
 
-# 2. 第一次启动（建好沙盒文件夹，截欢迎窗口）→ 退出 → 写设置：不显示欢迎窗口 → 再启动
+# 2. 第一次启动（清掉上一轮留下的设置，截欢迎窗口）→ 退出 → 写设置：不显示欢迎窗口 → 再启动
+defaults delete "$PREFS" 2>/dev/null
 $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" > $S/app-stdout.txt 2>&1 &
 sleep 8
 shot 00-first-launch
@@ -57,8 +58,8 @@ $B/Mouse click $CX 8
 sleep 2
 shot 02-open
 $B/Mouse hover 347 15
-sleep 2.5
-shot 02a-tab-tooltip
+sleep 1
+shot 02a-tab-hover-label
 $B/Mouse click 347 15
 sleep 1.5
 shot 02b-menubar-tab
@@ -79,32 +80,35 @@ ask() {
 }
 $B/Mouse move $CX 600; sleep 1.5
 
-# 4a. 请求来了 → 刘海展开 → 0.3 秒内截图（按钮应该是灰的）→ 2 秒后截图（按钮变亮）→ 按 ⌃⌥↩ → 回复里是 allow
-ask 04-agent-hotkey-allow
+# 4a. 请求来了 → 刘海展开 → 0.3 秒内截图（按钮应该是灰的）→ 2 秒后截图（按钮变亮）
+#     → 点右上角的收起按钮 → 刘海收起，下面有橙色终端图标 → 鼠标移到刘海上重新展开 → 按 ⌃⌥↩ → 回复里是 allow
+ask 04-agent-collapse-allow
 sleep 0.3
 shot 04a-just-appeared
 sleep 2
 shot 04b-ready
 for i in 1 2 3 4 5 6; do shot "04b-frame$i"; sleep 0.4; done
-$B/Mouse chord 36 0 0   # ⌃⌥↩
-sleep 1.5
-shot 04c-after-hotkey-allow
-check agent-hotkey-allow "$(grep -c '"behavior":"allow"' $S/04-agent-hotkey-allow.txt)" 1
-
-# 4b. 再来一个 → 点右上角的收起按钮 → 刘海收起，下面有橙色终端图标 → 鼠标移到刘海上重新展开 → 按 ⌃⌥⎋ → 回复里是 deny
-ask 05-agent-collapse-deny
-sleep 2.5
-$B/Mouse click 795 53
+$B/Mouse click 788 55
 sleep 1
 $B/Mouse move $CX 600
 sleep 1.5
-shot 05a-collapsed-marker
+shot 04c-collapsed-marker
 $B/Mouse move $CX 10
 sleep 2
-shot 05b-reopened
+shot 04d-reopened
+$B/Mouse chord 36 0 0   # ⌃⌥↩
+sleep 1.5
+shot 04e-after-hotkey-allow
+check agent-collapse-then-hotkey-allow "$(grep -c '"behavior":"allow"' $S/04-agent-collapse-allow.txt)" 1
+
+# 4b. 再来一个 → 按 ⌃⌥⎋ → 回复里是 deny
+$B/Mouse move $CX 600; sleep 1.5
+ask 05-agent-hotkey-deny
+sleep 2.5
+shot 05a-ask
 $B/Mouse chord 53 0 0   # ⌃⌥⎋
 sleep 1.5
-check agent-hotkey-deny "$(grep -c '"behavior":"deny"' $S/05-agent-collapse-deny.txt)" 1
+check agent-hotkey-deny "$(grep -c '"behavior":"deny"' $S/05-agent-hotkey-deny.txt)" 1
 
 # 4c. 没有请求时按 ⌃⌥↩：快捷键这时是关着的，刘海应该照常运行
 $B/Mouse chord 36 0 0

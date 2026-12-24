@@ -176,7 +176,7 @@ final class AgentApprovalManager: ObservableObject {
 ///   工具名和文件夹名，右边是“后面还有几个”和收起按钮
 ///   要运行的命令（或要改的文件），下面一行灰字是 Claude Code 写的说明
 ///   一条随时间变短的细条：60 秒用完时变成 0
-///   左边 ✗（拒绝），右边 ✓（允许），两个按钮分开放在两头
+///   左边 ✗（拒绝），右边 ✓（允许），两个按钮分开放在两头，按钮上写着各自的快捷键
 /// 每个请求出现后的头 1 秒，✗ 和 ✓ 是灰的、点了没反应：防止面板突然展开时，你本来要点下面窗口的那一下点到了按钮上。
 struct AgentApprovalView: View {
     @EnvironmentObject var vm: BoringViewModel
@@ -236,9 +236,9 @@ struct AgentApprovalView: View {
                 }
 
                 HStack {
-                    decisionButton(icon: "xmark", color: .red, help: String(localized: "Deny") + Self.shortcutText(.agentDeny)) { manager.decide(allow: false) }
+                    decisionButton(icon: "xmark", color: .red, name: .agentDeny) { manager.decide(allow: false) }
                     Spacer()
-                    decisionButton(icon: "checkmark", color: .green, help: String(localized: "Allow") + Self.shortcutText(.agentAllow)) { manager.decide(allow: true) }
+                    decisionButton(icon: "checkmark", color: .green, name: .agentAllow) { manager.decide(allow: true) }
                 }
                 .disabled(!buttonsReady)
                 .opacity(buttonsReady ? 1 : 0.4)
@@ -253,21 +253,23 @@ struct AgentApprovalView: View {
         }
     }
 
-    /// 按钮提示里的快捷键，例如 "  ⌃⌥↩"；设置里把这个快捷键清空了 → 空字符串。
-    private static func shortcutText(_ name: KeyboardShortcuts.Name) -> String {
-        KeyboardShortcuts.getShortcut(for: name).map { "  \($0)" } ?? ""
-    }
-
-    private func decisionButton(icon: String, color: Color, help: String, action: @escaping () -> Void) -> some View {
+    /// ✗ 或 ✓ 按钮：图标右边用小字写着这个按钮的快捷键（例如 ⌃⌥↩），设置里把快捷键清空了就只有图标。
+    /// （刘海的窗口不会变成当前窗口，系统的悬停提示出不来，所以快捷键直接写在按钮上）
+    private func decisionButton(icon: String, color: Color, name: KeyboardShortcuts.Name, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 64, height: 30)
-                .background(Capsule().fill(color.opacity(0.85)))
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .bold))
+                if let shortcut = KeyboardShortcuts.getShortcut(for: name) {
+                    Text("\(shortcut)")
+                        .font(.system(size: 11, weight: .medium))
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(width: 96, height: 30)
+            .background(Capsule().fill(color.opacity(0.85)))
         }
         .buttonStyle(.plain)
-        .help(help)
     }
 }
 
