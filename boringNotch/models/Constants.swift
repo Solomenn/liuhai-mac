@@ -128,7 +128,9 @@ extension Defaults.Keys {
     static let sneakPeekStyles = Key<SneakPeekStyle>("sneakPeekStyles", default: .standard)
     static let waitInterval = Key<Double>("waitInterval", default: 3)
     static let showShuffleAndRepeat = Key<Bool>("showShuffleAndRepeat", default: false)
-    static let enableLyrics = Key<Bool>("enableLyrics", default: false)
+    static let enableLyrics = Key<Bool>("enableLyrics", default: true)
+    /// 收起的刘海下面显示一行正在唱的歌词（liuhai/ClosedNotchLyrics.swift）。要 enableLyrics 也打开才会显示。
+    static let showLyricsInClosedNotch = Key<Bool>("showLyricsInClosedNotch", default: true)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout

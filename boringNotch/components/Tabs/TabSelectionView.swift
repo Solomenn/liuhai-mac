@@ -5,6 +5,7 @@
 //  Created by Hugo Persson on 2024-08-25.
 //
 
+import Defaults
 import SwiftUI
 
 struct TabModel: Identifiable {
@@ -14,14 +15,19 @@ struct TabModel: Identifiable {
     let view: NotchViews
 }
 
-let tabs = [
-    TabModel(label: "Home", icon: "house.fill", view: .home),
-    TabModel(label: "Shelf", icon: "tray.fill", view: .shelf)
-]
-
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
+    @ObservedObject var hiddenMenuBar = HiddenMenuBarItemsManager.shared
     @Namespace var animation
+
+    /// 显示哪几个标签：Home 一直有；Shelf 在设置里打开了文件架时有；「菜单栏」在有被刘海挡住的图标时有。
+    var tabs: [TabModel] {
+        var result = [TabModel(label: "Home", icon: "house.fill", view: .home)]
+        if Defaults[.boringShelf] { result.append(TabModel(label: "Shelf", icon: "tray.fill", view: .shelf)) }
+        if !hiddenMenuBar.items.isEmpty { result.append(TabModel(label: "菜单栏", icon: "menubar.rectangle", view: .menuBar)) }
+        return result
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in

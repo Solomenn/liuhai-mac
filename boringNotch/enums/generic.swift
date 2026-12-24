@@ -27,6 +27,7 @@ public enum NotchState {
 public enum NotchViews {
     case home
     case shelf
+    case menuBar   // 被刘海挡住的菜单栏图标（liuhai/HiddenMenuBarItems.swift）
 }
 
 enum SettingsEnum {

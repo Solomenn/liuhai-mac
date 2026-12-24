@@ -13,10 +13,12 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
+    @ObservedObject var hiddenMenuBar = HiddenMenuBarItemsManager.shared
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if (!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf] {
+                // 显示标签按钮的条件：文件架打开了并且（文件架里有东西或设置成一直显示标签），或者有被刘海挡住的菜单栏图标
+                if ((!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf]) || !hiddenMenuBar.items.isEmpty {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()

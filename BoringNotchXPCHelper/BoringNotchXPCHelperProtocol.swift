@@ -20,12 +20,15 @@ import Foundation
     func isScreenBrightnessAvailable(with reply: @escaping (Bool) -> Void)
     func currentScreenBrightness(with reply: @escaping (NSNumber?) -> Void)
     func setScreenBrightness(_ value: Float, with reply: @escaping (Bool) -> Void)
+    // 菜单栏图标（刘海用，助手里的 MenuBarItemsReader.swift 实现）：读出所有程序的菜单栏图标（JSON），按下某个程序的第 index 个图标
+    func menuBarItems(with reply: @escaping (Data?) -> Void)
+    func pressMenuBarItem(_ pid: Int32, index: Int, with reply: @escaping (Bool) -> Void)
 }
 
 /*
  To use the service from an application or other process, use NSXPCConnection to establish a connection to the service by doing something like this:
 
-     connectionToService = NSXPCConnection(serviceName: "theboringteam.boringnotch.BoringNotchXPCHelper")
+     connectionToService = NSXPCConnection(serviceName: "com.solomenn.liuhai.BoringNotchXPCHelper")
      connectionToService.remoteObjectInterface = NSXPCInterface(with: (any BoringNotchXPCHelperProtocol).self)
      connectionToService.resume()
 

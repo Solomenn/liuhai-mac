@@ -1,0 +1,31 @@
+# macos-26 测试机：只排一次队。拿到机器后不结束，一直运行 ci/session.sh：
+#   每 5 秒看一次 main 有没有新提交 → 有就编译、跑 ci/test.sh、截图，把结果推到 ci-shots 分支
+# 怎么开一台：改一下 ci/session-start 这个文件再推上去（只有这个文件变了才会开机器，平时推代码不会开新机器）
+# 怎么关：在 main 上放一个 ci/stop 文件；或者到 5 小时 50 分自己结束
+name: mac
+
+on:
+  push:
+    branches: [main]
+    paths: [ci/session-start]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-session
+  cancel-in-progress: false
+
+jobs:
+  session:
+    runs-on: macos-26
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 一直开着，看到新提交就编译、测试
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ci/session.sh

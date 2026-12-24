@@ -5,7 +5,7 @@ import AsyncXPCConnection
 final class XPCHelperClient: NSObject {
     nonisolated static let shared = XPCHelperClient()
     
-    private let serviceName = "theboringteam.boringnotch.BoringNotchXPCHelper"
+    private let serviceName = "com.solomenn.liuhai.BoringNotchXPCHelper"
     
     private var remoteService: RemoteXPCService<BoringNotchXPCHelperProtocol>?
     private var connection: NSXPCConnection?
@@ -234,6 +234,41 @@ final class XPCHelperClient: NSObject {
             }
             return try await service.withContinuation { service, continuation in
                 service.setScreenBrightness(value) { success in
+                    continuation.resume(returning: success)
+                }
+            }
+        } catch {
+            return false
+        }
+    }
+
+    // MARK: - 菜单栏图标（刘海用）
+
+    /// 让助手读出所有程序的菜单栏图标，返回助手交回的 JSON（格式见 BoringNotchXPCHelper/MenuBarItemsReader.swift）。
+    /// 助手没有辅助功能权限、或者连不上助手 → 返回 nil。
+    nonisolated func menuBarItems() async -> Data? {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.menuBarItems { data in
+                    continuation.resume(returning: data)
+                }
+            }
+        } catch {
+            return nil
+        }
+    }
+
+    /// 让助手按下进程号为 pid 的程序的第 index 个菜单栏图标。按下了返回 true，没按下返回 false。
+    nonisolated func pressMenuBarItem(pid: Int32, index: Int) async -> Bool {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.pressMenuBarItem(pid, index: index) { success in
                     continuation.resume(returning: success)
                 }
             }

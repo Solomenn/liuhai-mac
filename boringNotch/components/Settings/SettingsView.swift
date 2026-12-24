@@ -685,6 +685,10 @@ struct Media: View {
                         customBadge(text: "Beta")
                     }
                 }
+                Defaults.Toggle(key: .showLyricsInClosedNotch) {
+                    Text("收起的刘海下面也显示歌词")
+                }
+                .disabled(!enableLyrics)
             } header: {
                 Text("Media controls")
             }  footer: {
