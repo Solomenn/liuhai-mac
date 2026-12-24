@@ -36,8 +36,8 @@ item 178; sleep 2; $B/Mouse key 49 0 0; sleep 1.5; shot B1c-space-closes
 item 130; sleep 1; shot B2-click-openwith; $B/Mouse key 53 0 0; $B/Mouse key 53 0 0; sleep 1
 item 248; sleep 1; shot B2b-click-image-actions; $B/Mouse click 620 272; sleep 2; shot B3-convert
 # 7 自定义大小（下拉菜单 图片大小：选第 5 项）；3 转换完展开暂存器
-$B/Mouse click 780 304; sleep 1; for n in 1 2 3 4; do $B/Mouse key 125 0 0; done; $B/Mouse key 36 0 0; sleep 1; shot B7-custom-empty
-$B/Mouse click 560 305; sleep 0.5; $B/Mouse key 0 0 0; $B/Mouse key 18 0 0; $B/Mouse key 29 0 0; $B/Mouse key 29 0 0; sleep 0.5; shot B7b-typed-a100; $B/Mouse key 36 0 0; sleep 3; shot B3b-converted; away
+$B/Mouse click 517 306; sleep 1; for n in 1 2 3 4; do $B/Mouse key 125 0 0; done; $B/Mouse key 36 0 0; sleep 1; shot B7-custom-empty
+$B/Mouse click 650 306; sleep 0.5; $B/Mouse key 0 0 0; $B/Mouse key 18 0 0; $B/Mouse key 29 0 0; $B/Mouse key 29 0 0; sleep 0.5; shot B7b-typed-a100; $B/Mouse key 36 0 0; sleep 3; shot B3b-converted; away
 # 生成 PDF、压缩
 item 248; sleep 1; $B/Mouse click 620 296; sleep 3; shot B3c-pdf; away; item 283; sleep 3; shot B3d-zip; away
 # 5 改名：打开 → 直接打字 → 回车；再改成已经有的名字；取消
@@ -47,7 +47,7 @@ item 307; sleep 2; $B/Mouse key 0 0 0; $B/Mouse key 53 0 0; sleep 1; shot B5e-ca
 # 6 打开以后收起
 openshelf; $B/Mouse dclick 440 95; sleep 4; shot B6-double-click; killall Preview 2>/dev/null
 item 154; sleep 2.5; shot B6b-show-in-finder; osascript -e 'tell application "Finder" to close every window' 2>/dev/null; away
-stop; defaults write "$PREFS" showCalendar -bool YES; start; away; $B/Mouse click $CX 8; sleep 3; $B/Mouse click 680 110; sleep 6; shot B6c-calendar; killall Calendar 2>/dev/null; away
+stop; defaults write "$PREFS" showCalendar -bool YES; start; away; $B/Mouse click $CX 8; sleep 3; $B/Mouse click 720 110; sleep 6; shot B6c-calendar; killall Calendar 2>/dev/null; away
 stop; defaults write "$PREFS" showCalendar -bool NO; defaults delete "$PREFS" musicControlSlots; start
 # 4 按钮布局；齿轮
 $B/Mouse click $CX 8; sleep 2; $B/Mouse click 724 15; sleep 2.5; shot B6d-gear; $B/Mouse click 188 182; sleep 1; $B/Mouse scroll 620 400 -40; sleep 1

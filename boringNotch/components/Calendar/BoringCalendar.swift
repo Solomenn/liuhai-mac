@@ -356,6 +356,7 @@ struct EventListView: View {
                         }
                     }) {
                         eventRow(event)
+                            .contentShape(Rectangle())   // 整行都能点，不只是有字的地方
                     }
                     .id(event.id)
                     .padding(.leading, -5)
