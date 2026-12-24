@@ -3,13 +3,12 @@
 //  LiuHai
 //
 //  设置窗口里的「Claude Code」页：
-//    上面：一句说明，加一个“复制安装命令”按钮。点了 → 把安装钩子的命令放进剪贴板，按钮文字变成“已复制” 2 秒
+//    一句说明，加一个“复制安装命令”按钮。点了 → 把安装钩子的命令放进剪贴板，按钮文字变成“已复制” 2 秒
 //      （刘海在沙盒里，改不了 ~/.claude/settings.json，所以要你在终端里运行这条命令，见 scripts/install-claude-code-hook.sh）
-//    下面：允许、拒绝两个快捷键，可以改。只在有请求等你回答时生效（见 liuhai/AgentApproval.swift）。
+//    允许、拒绝两个快捷键在设置窗口的「快捷键」页里改。
 //
 
 import AppKit
-import KeyboardShortcuts
 import SwiftUI
 
 struct ClaudeCodeSettings: View {
@@ -44,16 +43,6 @@ struct ClaudeCodeSettings: View {
                 }
             } header: {
                 Text("Ask in the notch")
-            }
-            Section {
-                KeyboardShortcuts.Recorder("Allow:", name: .agentAllow)
-                KeyboardShortcuts.Recorder("Deny:", name: .agentDeny)
-            } header: {
-                Text("Keyboard shortcuts")
-            } footer: {
-                Text("Only active while a request is waiting for your answer.")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
             }
         }
         .accentColor(.effectiveAccent)

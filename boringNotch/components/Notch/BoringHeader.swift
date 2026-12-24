@@ -14,11 +14,15 @@ struct BoringHeader: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
     @ObservedObject var hiddenMenuBar = HiddenMenuBarItemsManager.shared
+    @ObservedObject var agentApproval = AgentApprovalManager.shared
     var body: some View {
         HStack(spacing: 0) {
             HStack {
                 // 显示标签按钮的条件：文件架打开了并且（文件架里有东西或设置成一直显示标签），或者要显示「菜单栏」标签（见 HiddenMenuBarItemsManager.showsTab）
-                if ((!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf]) || hiddenMenuBar.showsTab(currentView: coordinator.currentView) {
+                // agent 面板显示着时不显示标签按钮：这时点标签按钮，下面的内容不会变
+                if agentApproval.current != nil {
+                    EmptyView()
+                } else if ((!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf]) || hiddenMenuBar.showsTab(currentView: coordinator.currentView) {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()

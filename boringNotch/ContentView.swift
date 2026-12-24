@@ -215,9 +215,9 @@ struct ContentView: View {
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
-        // agent 发来“是否允许”的请求：刘海收着 → 展开；请求全部回答完、鼠标不在刘海上 → 收起
+        // agent 新发来一个“是否允许”的请求：刘海收着 → 展开；请求全部回答完、鼠标不在刘海上 → 收起
         .onChange(of: agentApproval.queue.count) { oldCount, newCount in
-            if newCount > 0 && vm.notchState == .closed {
+            if newCount > oldCount && vm.notchState == .closed {
                 doOpen()
             } else if newCount == 0 && oldCount > 0 && !isHovering && vm.notchState == .open {
                 vm.close()
@@ -254,7 +254,8 @@ struct ContentView: View {
     @ViewBuilder
     func NotchLayout() -> some View {
         VStack(alignment: .leading) {
-            VStack(alignment: .leading) {
+            // 收起的刘海下面有“等你回答”时居中，其他时候靠左
+            VStack(alignment: vm.notchState == .closed && agentApproval.current != nil ? .center : .leading) {
                 if coordinator.helloAnimationRunning {
                     Spacer()
                     HelloAnimation(onFinish: {
@@ -347,10 +348,11 @@ struct ContentView: View {
                               }
                           }
                       }
-                      // agent 在等你回答、刘海是收起的 → 刘海下面显示橙色终端图标（liuhai/AgentApproval.swift）
+                      // agent 在等你回答、刘海是收起的 → 刘海下面显示橙色的“等你回答”（liuhai/AgentApproval.swift）
                       if vm.notchState == .closed {
                           AgentPendingMarker()
                               .frame(width: max(0, computedChinWidth - 24))
+                              .padding(.top, -6)
                       }
                   }
               }
@@ -608,7 +610,8 @@ struct ContentView: View {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
+        // agent 面板开着时，双指上滑是在滚动命令，不收起刘海（收起用面板右上角的按钮）
+        guard vm.notchState == .open && !vm.isHoveringCalendar && agentApproval.current == nil else { return }
 
         withAnimation(animationSpring) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20

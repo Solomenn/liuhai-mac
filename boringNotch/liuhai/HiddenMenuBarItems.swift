@@ -109,13 +109,7 @@ final class HiddenMenuBarItemsManager: ObservableObject {
         NSRunningApplication(processIdentifier: item.pid)?.icon ?? NSWorkspace.shared.icon(for: .application)
     }
 
-    /// 鼠标停在图标上时显示的文字：「程序名：说明文字」，没有说明文字 → 只显示程序名。
-    static func tooltip(for item: MenuBarItemInfo) -> String {
-        let name = appName(for: item)
-        return item.label.isEmpty ? name : "\(name)：\(item.label)"
-    }
-
-    /// 图标下面那行小字：
+    /// 图标下面的小字（最多两行）：
     ///   刘海自己的图标 → 程序名（它的说明文字是图标的名字 sparkle，看不懂）
     ///   有说明文字（例如 Control Center 的 Wi-Fi、电池）→ 说明文字
     ///   没有说明文字 → 程序名
@@ -133,7 +127,7 @@ final class HiddenMenuBarItemsManager: ObservableObject {
 /// 刘海展开后「菜单栏」标签页的内容：
 ///   没有辅助功能权限 → 一句说明和一个打开权限的按钮
 ///   没有被挡住的图标 → 对勾图标和一句说明
-///   其他 → 被挡住的图标排成几行，每格上面是所属程序的程序图标，下面一行小字是图标的说明文字（没有说明文字就是程序名）
+///   其他 → 被挡住的图标排成几行，每格上面是所属程序的程序图标，下面的小字是图标的说明文字（没有说明文字就是程序名）
 struct HiddenMenuBarItemsView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var manager = HiddenMenuBarItemsManager.shared
@@ -160,7 +154,7 @@ struct HiddenMenuBarItemsView: View {
                 .foregroundStyle(.gray)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6, alignment: .top)], spacing: 8) {
                         ForEach(manager.items) { item in
                             Button {
                                 manager.open(item, closing: vm)
@@ -172,14 +166,13 @@ struct HiddenMenuBarItemsView: View {
                                     Text(HiddenMenuBarItemsManager.caption(for: item))
                                         .font(.system(size: 10))
                                         .foregroundStyle(.gray)
-                                        .lineLimit(1)
-                                        .truncationMode(.tail)
+                                        .multilineTextAlignment(.center)
+                                        .lineLimit(2)
                                 }
                                 .frame(width: 68)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .help(HiddenMenuBarItemsManager.tooltip(for: item))
                         }
                     }
                     .padding(.top, 8)

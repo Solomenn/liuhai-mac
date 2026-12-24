@@ -9,7 +9,7 @@ import Defaults
 import SwiftUI
 
 struct TabModel: Identifiable {
-    let id = UUID()
+    var id: NotchViews { view }
     let label: String
     let icon: String
     let view: NotchViews
@@ -19,6 +19,8 @@ struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var hiddenMenuBar = HiddenMenuBarItemsManager.shared
     @Namespace var animation
+    /// 鼠标停在哪个标签按钮上；没停在任何一个上 → nil。
+    @State private var hovered: NotchViews?
 
     /// 显示哪几个标签：Home 一直有；Shelf 在设置里打开了文件架时有；「菜单栏」在 HiddenMenuBarItemsManager.showsTab 是 true 时有。
     var tabs: [TabModel] {
@@ -39,6 +41,9 @@ struct TabSelectionView: View {
                         }
                     }
                     .frame(height: 26)
+                    .onHover { inside in
+                        if inside { hovered = tab.view } else if hovered == tab.view { hovered = nil }
+                    }
                     .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
                     .background {
                         if tab.view == coordinator.currentView {
@@ -55,6 +60,22 @@ struct TabSelectionView: View {
             }
         }
         .clipShape(Capsule())
+        // 鼠标停着的那个标签按钮，正下方显示它的名字。盖在下面的内容上，不占位置，旁边的按钮不会被挤开。
+        // （刘海的窗口不会变成当前窗口，系统的悬停提示在这里出不来，所以自己显示）
+        .overlay(alignment: .topLeading) {
+            if let index = tabs.firstIndex(where: { $0.view == hovered }) {
+                Text(verbatim: tabs[index].label)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white)
+                    .fixedSize()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(.black))
+                    .frame(width: TabButton.width)
+                    .offset(x: TabButton.width * CGFloat(index), y: 27)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 
