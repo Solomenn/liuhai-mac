@@ -32,6 +32,15 @@ enum Main {
                     usleep(40_000)
                 }
             }
+        case "cmdclick":   // 按住 ⌘ 点一下
+            post(.mouseMoved); usleep(150_000)
+            for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)
+                e?.flags = .maskCommand
+                e?.setIntegerValueField(.mouseEventClickState, value: 1)
+                e?.post(tap: .cghidEventTap)
+                usleep(80_000)
+            }
         case "hover":
             post(.mouseMoved)
         case "rclick":

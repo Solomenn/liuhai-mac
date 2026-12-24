@@ -71,6 +71,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// 刘海已经开着，用户又打开一次（在「应用程序」里双击，或者点程序坞图标）：
+    ///   第一次使用的引导窗口还开着 → 把它放到最前面
+    ///   没开着 → 打开设置窗口（已经打开了就放到最前面）
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if let onboarding = onboardingWindowController?.window, onboarding.isVisible {
+            NSApp.activate(ignoringOtherApps: true)
+            onboarding.makeKeyAndOrderFront(nil)
+        } else {
+            SettingsWindowController.shared.showWindow()
+        }
+        return false
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         NotificationCenter.default.removeObserver(self)
         if let observer = screenLockedObserver {
@@ -219,6 +232,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func handleDragEntersNotchRegion(onScreen screen: NSScreen) {
+        guard Defaults[.boringShelf] else { return }   // 设置里关掉了暂存器 → 拖文件过来没有反应
         guard let uuid = screen.displayUUID else { return }
         
         if Defaults[.showOnAllDisplays], let viewModel = viewModels[uuid] {
@@ -352,7 +366,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }
-            if Defaults[.sneakPeekStyles] == .inline {
+            if Defaults[.sneakPeekStyles] == .inline && !MusicManager.shared.songTitle.isEmpty {
                 let newStatus = !self.coordinator.expandingView.show
                 self.coordinator.toggleExpandingView(status: newStatus, type: .music)
             } else {

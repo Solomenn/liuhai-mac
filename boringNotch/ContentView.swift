@@ -222,6 +222,10 @@ struct ContentView: View {
                 vm.close()
             }
         }
+        // 要从刘海里打开一个窗口（liuhai/NotchDialog.swift）→ 收起，不挡住窗口
+        .onReceive(NotificationCenter.default.publisher(for: .closeNotchForDialog)) { _ in
+            vm.close()
+        }
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 
@@ -243,7 +247,8 @@ struct ContentView: View {
                 }
 
                 vm.dropEvent = false
-                if !SharingStateManager.shared.preventNotchClose {
+                // agent 还在等你回答 → 文件拖过去又拖走，也不收起
+                if !SharingStateManager.shared.preventNotchClose && agentApproval.current == nil {
                     vm.close()
                 }
             }
@@ -335,11 +340,11 @@ struct ContentView: View {
                           }
                           // Old sneak peek music
                           else if coordinator.sneakPeek.type == .music {
-                              if vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard {
+                              if vm.notchState == .closed && !vm.hideOnClosed && showsSongBelowNotch {
                                   HStack(alignment: .center) {
                                       Image(systemName: "music.note")
                                       GeometryReader { geo in
-                                          MarqueeText(.constant(musicManager.songTitle + " - " + musicManager.artistName),  textColor: Defaults[.playerColorTinting] ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray, minDuration: 1, frameWidth: geo.size.width)
+                                          MarqueeText(.constant(musicManager.songTitle.isEmpty ? String(localized: "Nothing is playing") : musicManager.songTitle + " - " + musicManager.artistName),  textColor: Defaults[.playerColorTinting] && !musicManager.songTitle.isEmpty ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray, minDuration: 1, frameWidth: geo.size.width)
                                       }
                                   }
                                   .foregroundStyle(.gray)
@@ -355,7 +360,7 @@ struct ContentView: View {
                       }
                   }
               }
-              .conditionalModifier((coordinator.sneakPeek.show && (coordinator.sneakPeek.type == .music) && vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard) || (coordinator.sneakPeek.show && (coordinator.sneakPeek.type != .music) && (vm.notchState == .closed))) { view in
+              .conditionalModifier((coordinator.sneakPeek.show && (coordinator.sneakPeek.type == .music) && vm.notchState == .closed && !vm.hideOnClosed && showsSongBelowNotch) || (coordinator.sneakPeek.show && (coordinator.sneakPeek.type != .music) && (vm.notchState == .closed))) { view in
                   view
                       .fixedSize()
               }
@@ -525,6 +530,14 @@ struct ContentView: View {
         } else {
             EmptyView()
         }
+    }
+
+    /// 按快捷键短暂显示歌名时，歌名显示在刘海下面吗。
+    ///   设置里选了显示在下面（standard）→ 是
+    ///   没有在放歌（歌名是空的）→ 是，显示“没有在放歌”
+    ///   其他 → 否，显示在刘海两边
+    private var showsSongBelowNotch: Bool {
+        Defaults[.sneakPeekStyles] == .standard || musicManager.songTitle.isEmpty
     }
 
     private func doOpen() {

@@ -22,6 +22,10 @@ final class ShelfSelectionModel: ObservableObject {
     // Anchor for shift-range selection
     private var lastAnchorID: UUID? = nil
 
+    /// 这次按下鼠标是不是按在某个文件上。ShelfItemView 按下时改成 true；ShelfView 的面板处理完这次点击、或者开始拖动文件时改回 false。
+    /// 面板每次被点都会收到点击，点在文件上也一样，所以靠它分辨：true → 保留选中；false（点的是空白）→ 取消选中。
+    var mouseDownOnItem = false
+
     func isSelected(_ id: UUID) -> Bool { selectedIDs.contains(id) }
 
     var hasSelection: Bool { !selectedIDs.isEmpty }

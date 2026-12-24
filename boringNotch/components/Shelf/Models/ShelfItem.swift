@@ -7,6 +7,7 @@
 
 import AppKit
 import Foundation
+import UniformTypeIdentifiers
 
 enum ShelfItemKind: Codable, Equatable, Sendable {
     case file(bookmark: Data)
@@ -63,7 +64,11 @@ struct ShelfItem: Identifiable, Codable, Equatable, Sendable {
         switch kind {
         case .file(let bookmarkData):
             let bookmark = Bookmark(data: bookmarkData)
-            guard let resolvedURL = bookmark.resolveURL() else { return "" }
+            guard let resolvedURL = bookmark.resolveURL() else {
+                // 原文件找不到了：名字从书签里取
+                let values = Foundation.URL.resourceValues(forKeys: [.nameKey, .pathKey], fromBookmarkData: bookmarkData)
+                return values?.name ?? values?.path.map { ($0 as NSString).lastPathComponent } ?? ""
+            }
             
             // Check for stored data files (text blocks, weblocs, etc.) to provide friendly names
             if resolvedURL.pathExtension.lowercased() == "json" && resolvedURL.path.contains("TextBlocks") {
@@ -136,7 +141,7 @@ struct ShelfItem: Identifiable, Codable, Equatable, Sendable {
         if let resolvedURL = ShelfStateViewModel.shared.resolveFileURL(for: self) {
             return NSWorkspace.shared.icon(forFile: resolvedURL.path)
         }
-        return NSImage()
+        return NSWorkspace.shared.icon(for: .data)   // 原文件找不到了：白纸图标
     }
     
 

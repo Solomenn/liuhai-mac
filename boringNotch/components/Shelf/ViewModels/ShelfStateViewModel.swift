@@ -89,24 +89,17 @@ final class ShelfStateViewModel: ObservableObject {
         }
     }
 
-    func cleanupInvalidItems() {
-        Task { [weak self] in
-            guard let self else { return }
-            var keep: [ShelfItem] = []
-            for item in self.items {
-                switch item.kind {
-                case .file(let data):
-                    let bookmark = Bookmark(data: data)
-                    if await bookmark.validate() {
-                        keep.append(item)
-                    } else {
-                        item.cleanupStoredData()
-                    }
-                default:
-                    keep.append(item)
-                }
+    /// 原文件找不到了的那些项（ShelfItem.id）。只用来变灰显示，不会自己移除，移除由用户在右键菜单里做。
+    @Published private(set) var missingIDs: Set<UUID> = []
+
+    /// 显示暂存器时调用：逐个看原文件还在不在，重新算一遍 missingIDs（硬盘插回来了 → 恢复正常显示）。
+    func findMissingItems() {
+        Task {
+            var missing: Set<UUID> = []
+            for item in items {
+                if case .file(let data) = item.kind, !(await Bookmark(data: data).validate()) { missing.insert(item.id) }
             }
-            await MainActor.run { self.items = keep }
+            if missing != missingIDs { missingIDs = missing }
         }
     }
 

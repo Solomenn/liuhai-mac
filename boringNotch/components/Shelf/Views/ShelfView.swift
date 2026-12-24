@@ -74,7 +74,10 @@ struct ShelfView: View {
                 transaction.animation = vm.animation
             }
             .contentShape(Rectangle())
-            .onTapGesture { selection.clear() }
+            .onTapGesture {
+                if !selection.mouseDownOnItem { selection.clear() }
+                selection.mouseDownOnItem = false
+            }
     }
 
     var content: some View {
@@ -96,7 +99,7 @@ struct ShelfView: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: spacing) {
                         ForEach(tvm.items) { item in
-                            ShelfItemView(item: item)
+                            ShelfItemView(item: item, isMissing: tvm.missingIDs.contains(item.id))
                                 .environmentObject(quickLookService)
                         }
                     }
@@ -109,7 +112,7 @@ struct ShelfView: View {
             }
         }
         .onAppear {
-            ShelfStateViewModel.shared.cleanupInvalidItems()
+            ShelfStateViewModel.shared.findMissingItems()
         }
     }
 }

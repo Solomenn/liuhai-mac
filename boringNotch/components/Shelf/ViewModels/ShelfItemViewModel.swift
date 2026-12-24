@@ -370,6 +370,11 @@ final class ShelfItemViewModel: ObservableObject {
         menu.addItem(NSMenuItem.separator())
         addMenuItem(title: "Remove")
 
+        // 选中的原文件全都找不到了 → 菜单里只留“移除”
+        if selectedItems.allSatisfy({ ShelfStateViewModel.shared.missingIDs.contains($0.id) }) {
+            for mi in menu.items where mi.title != "Remove" { menu.removeItem(mi) }
+        }
+
         let actionTarget = MenuActionTarget(item: item, view: view, viewModel: self)
 
         // 菜单项显示翻译过的文字；英文原文存进 identifier，handle(_:) 按英文原文判断点的是哪一项。程序名（representedObject 是 URL）不翻译。
@@ -457,7 +462,7 @@ final class ShelfItemViewModel: ObservableObject {
                                 try await NSWorkspace.shared.open(allSelectedURLs, withApplicationAt: appURL, configuration: config)
                             }
                         } catch {
-                            print("❌ Failed to open with application: \(error.localizedDescription)")
+                            showErrorAlert(title: String(localized: "Could Not Open the File"), message: error.localizedDescription)
                         }
                 }
                 return
@@ -570,19 +575,18 @@ final class ShelfItemViewModel: ObservableObject {
                 Task {
                     do {
                         // Create ZIP in a temporary location while holding access to selected resources
-                        if let zipTempURL = try await fileURLs.accessSecurityScopedResources(accessor: { urls in
-                            await TemporaryFileStorageService.shared.createZip(from: urls)
-                        }) {
-                            if let bookmark = try? Bookmark(url: zipTempURL) {
-                                let newItem = ShelfItem(kind: .file(bookmark: bookmark.data), isTemporary: true)
-                                ShelfStateViewModel.shared.add([newItem])
-                            } else {
-                                // Fallback: reveal the temporary file in Finder
-                                NSWorkspace.shared.activateFileViewerSelecting([zipTempURL])
-                            }
+                        let zipTempURL = try await fileURLs.accessSecurityScopedResources(accessor: { urls in
+                            try await TemporaryFileStorageService.shared.createZip(from: urls)
+                        })
+                        if let bookmark = try? Bookmark(url: zipTempURL) {
+                            let newItem = ShelfItem(kind: .file(bookmark: bookmark.data), isTemporary: true)
+                            ShelfStateViewModel.shared.add([newItem])
+                        } else {
+                            // Fallback: reveal the temporary file in Finder
+                            NSWorkspace.shared.activateFileViewerSelecting([zipTempURL])
                         }
                     } catch {
-                        print("❌ Compress failed: \(error)")
+                        showErrorAlert(title: String(localized: "Compress Failed"), message: error.localizedDescription)
                     }
                 }
                 
@@ -611,7 +615,7 @@ final class ShelfItemViewModel: ObservableObject {
 
             let panel = NSOpenPanel()
             panel.title = String(localized: "Choose Application")
-            panel.message = "Choose an application to open the document \"\(item.displayName)\"."
+            panel.message = String(localized: "Choose an application to open \(item.displayName)")
             panel.prompt = String(localized: "Open")
             panel.allowsMultipleSelection = false
             panel.canChooseFiles = true
@@ -725,7 +729,7 @@ final class ShelfItemViewModel: ObservableObject {
             popup.target = binder
             popup.action = #selector(PopupBinder.changed(_:))
 
-            panel.begin { response in
+            NotchDialog.begin(panel) { response in
                 if response == .OK, let appURL = panel.url {
                     Task {
                         do {
@@ -748,7 +752,7 @@ final class ShelfItemViewModel: ObservableObject {
                                 try await NSWorkspace.shared.open([fileURL], withApplicationAt: appURL, configuration: config)
                             }
                         } catch {
-                            print("❌ Failed to open with application: \(error.localizedDescription)")
+                            showErrorAlert(title: String(localized: "Could Not Open the File"), message: error.localizedDescription)
                         }
                     }
                 }
@@ -772,7 +776,7 @@ final class ShelfItemViewModel: ObservableObject {
                     savePanel.prompt = String(localized: "Rename")
                     savePanel.nameFieldStringValue = fileURL.lastPathComponent
                     savePanel.directoryURL = fileURL.deletingLastPathComponent()
-                    savePanel.begin { response in
+                    NotchDialog.begin(savePanel) { response in
                         if response == .OK, let newURL = savePanel.url {
                             Task {
                                 do {
@@ -784,7 +788,7 @@ final class ShelfItemViewModel: ObservableObject {
                                         ShelfStateViewModel.shared.updateBookmark(for: item, bookmark: newBookmark.data)
                                     }
                                 } catch {
-                                    print("❌ Failed to rename file: \(error.localizedDescription)")
+                                    showErrorAlert(title: String(localized: "Rename Failed"), message: error.localizedDescription)
                                 }
                                 if didStart { fileURL.stopAccessingSecurityScopedResource() }
                             }
@@ -999,7 +1003,7 @@ final class ShelfItemViewModel: ObservableObject {
             
             alert.accessoryView = accessoryView
             
-            let response = alert.runModal()
+            let response = NotchDialog.run(alert)
             
             if response == .alertFirstButtonReturn {
                 // Get selected options
@@ -1072,7 +1076,7 @@ final class ShelfItemViewModel: ObservableObject {
             alert.informativeText = message
             alert.alertStyle = .warning
             alert.addButton(withTitle: String(localized: "OK"))
-            alert.runModal()
+            _ = NotchDialog.run(alert)
         }
     }
 

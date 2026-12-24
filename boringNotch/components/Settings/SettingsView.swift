@@ -937,6 +937,7 @@ struct About: View {
 struct Shelf: View {
     
     @Default(.shelfTapToOpen) var shelfTapToOpen: Bool
+    @Default(.boringShelf) var boringShelf: Bool
     @Default(.quickShareProvider) var quickShareProvider
     @Default(.expandedDragDetection) var expandedDragDetection: Bool
     @StateObject private var quickShareService = QuickShareService.shared
@@ -954,6 +955,12 @@ struct Shelf: View {
             Section {
                 Defaults.Toggle(key: .boringShelf) {
                     Text("Enable shelf")
+                }
+                .onChange(of: boringShelf) { _, enabled in
+                    // 正停在暂存器标签页时关掉暂存器 → 回到主页
+                    if !enabled && BoringViewCoordinator.shared.currentView == .shelf {
+                        BoringViewCoordinator.shared.currentView = .home
+                    }
                 }
                 Defaults.Toggle(key: .openShelfByDefault) {
                     Text("Open shelf by default if items are present")

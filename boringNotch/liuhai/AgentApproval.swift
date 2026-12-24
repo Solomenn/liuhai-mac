@@ -19,10 +19,12 @@
 //
 
 import Combine
+import Defaults
 import Foundation
 import KeyboardShortcuts
 import Network
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension KeyboardShortcuts.Name {
     /// 允许 agent 的请求。只在面板展开、按钮能点时生效（见 AgentApprovalManager.readyFor）。
@@ -308,6 +310,23 @@ struct AgentApprovalView: View {
             }
             .padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+            // 暂存器开着 → 文件拖到这个面板上松手，也放进暂存器，面板留着等你回答；暂存器关掉了 → 不收
+            .conditionalModifier(Defaults[.boringShelf]) { view in
+                view
+                    .overlay {
+                        if vm.dragDetectorTargeting {
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color.accentColor.opacity(0.9), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10]))
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
+                        vm.dropEvent = true
+                        ShelfStateViewModel.shared.load(providers)
+                        return true
+                    }
+            }
             .task(id: request.id) {
                 manager.setReady(viewID: viewID, requestID: nil)
                 try? await Task.sleep(for: .seconds(1))

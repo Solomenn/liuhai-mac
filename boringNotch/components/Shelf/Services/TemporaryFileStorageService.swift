@@ -126,31 +126,27 @@ class TemporaryFileStorageService {
             return nil
         }
     }
-    func createZip(from urls: [URL], suggestedName: String? = nil) async -> URL? {
+    func createZip(from urls: [URL], suggestedName: String? = nil) async throws -> URL {
         let tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
         let uuid = UUID().uuidString
         let workingDir = tempDir.appendingPathComponent("zip_\(uuid)", isDirectory: true)
 
-        do {
-            try FileManager.default.createDirectory(at: workingDir, withIntermediateDirectories: true)
-        } catch {
-            print("❌ Failed to create zip working directory: \(error)")
-            return nil
-        }
+        try FileManager.default.createDirectory(at: workingDir, withIntermediateDirectories: true)
 
-        // Helper to run zip process
-        func runZip(arguments: [String], currentDirectory: URL) -> Bool {
+        // 运行系统自带的 zip；没压缩成 → 抛出 zip 打印的原因
+        func runZip(arguments: [String], currentDirectory: URL) throws {
             let proc = Process()
+            let output = Pipe()
             proc.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
             proc.arguments = arguments
             proc.currentDirectoryURL = currentDirectory
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-                return proc.terminationStatus == 0
-            } catch {
-                print("❌ Failed to run zip: \(error)")
-                return false
+            proc.standardOutput = output
+            proc.standardError = output
+            try proc.run()
+            let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            proc.waitUntilExit()
+            if proc.terminationStatus != 0 {
+                throw NSError(domain: "zip", code: Int(proc.terminationStatus), userInfo: [NSLocalizedDescriptionKey: text.trimmingCharacters(in: .whitespacesAndNewlines)])
             }
         }
 
@@ -166,12 +162,8 @@ class TemporaryFileStorageService {
                 // Run zip from the parent directory so the folder is stored as top-level entry
                 let parent = src.deletingLastPathComponent()
                 let args = ["-r", "-q", archiveURL.path, baseName]
-                let ok = runZip(arguments: args, currentDirectory: parent)
-                if ok {
-                    return archiveURL
-                } else {
-                    return nil
-                }
+                try runZip(arguments: args, currentDirectory: parent)
+                return archiveURL
             } else {
                 // File: include the file only (no parent folders). Name should include original extension.
                 archiveName = "\(baseName).zip"
@@ -179,53 +171,35 @@ class TemporaryFileStorageService {
                 let parent = src.deletingLastPathComponent()
                 // -j to junk paths and store only the file
                 let args = ["-j", "-q", archiveURL.path, baseName]
-                let ok = runZip(arguments: args, currentDirectory: parent)
-                if ok {
-                    return archiveURL
-                } else {
-                    return nil
-                }
+                try runZip(arguments: args, currentDirectory: parent)
+                return archiveURL
             }
         }
 
         // Multi-item: copy items into working dir (so their relative structure is preserved), zip, then remove copies.
         for src in urls {
             let dest = workingDir.appendingPathComponent(src.lastPathComponent)
-            do {
-                if FileManager.default.fileExists(atPath: dest.path) {
-                    // Avoid collision by appending a suffix
-                    let unique = "\(UUID().uuidString)_\(src.lastPathComponent)"
-                    try FileManager.default.copyItem(at: src, to: workingDir.appendingPathComponent(unique))
-                } else {
-                    try FileManager.default.copyItem(at: src, to: dest)
-                }
-            } catch {
-                print("⚠️ Failed to copy \(src.path) to working dir: \(error)")
+            if FileManager.default.fileExists(atPath: dest.path) {
+                // Avoid collision by appending a suffix
+                let unique = "\(UUID().uuidString)_\(src.lastPathComponent)"
+                try FileManager.default.copyItem(at: src, to: workingDir.appendingPathComponent(unique))
+            } else {
+                try FileManager.default.copyItem(at: src, to: dest)
             }
         }
 
         let archiveName = suggestedName ?? "Archive.zip"
         let archiveURL = workingDir.appendingPathComponent(archiveName)
         let args = ["-r", "-q", archiveURL.path, "."]
-        let ok = runZip(arguments: args, currentDirectory: workingDir)
-        if ok {
-            // Remove the copied (uncompressed) items so the temp folder contains only the archive
-            do {
-                let contents = try FileManager.default.contentsOfDirectory(at: workingDir, includingPropertiesForKeys: nil)
-                for file in contents {
-                    if file.standardizedFileURL != archiveURL.standardizedFileURL {
-                        try FileManager.default.removeItem(at: file)
-                    }
-                }
-            } catch {
-                print("⚠️ Failed to cleanup working directory after zip: \(error)")
-            }
-            return archiveURL
-        } else {
-            return nil
+        try runZip(arguments: args, currentDirectory: workingDir)
+        // Remove the copied (uncompressed) items so the temp folder contains only the archive
+        for file in (try? FileManager.default.contentsOfDirectory(at: workingDir, includingPropertiesForKeys: nil)) ?? []
+        where file.standardizedFileURL != archiveURL.standardizedFileURL {
+            try? FileManager.default.removeItem(at: file)
         }
+        return archiveURL
     }
-    
+
     // MARK: - Content Creation Helpers
     
     

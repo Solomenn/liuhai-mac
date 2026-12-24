@@ -74,7 +74,7 @@ struct CameraPreviewView: View {
                 alert.addButton(withTitle: String(localized: "Open System Settings"))
                 alert.addButton(withTitle: String(localized: "Cancel"))
 
-                if alert.runModal() == .alertFirstButtonReturn {
+                if NotchDialog.run(alert) == .alertFirstButtonReturn {
                     if let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
                         NSWorkspace.shared.open(settingsURL)
                     }

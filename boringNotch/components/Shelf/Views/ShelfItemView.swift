@@ -13,6 +13,8 @@ import QuickLook
 
 struct ShelfItemView: View {
     let item: ShelfItem
+    /// 原文件找不到了（删掉了，或者所在的硬盘拔掉了）→ 变灰，名字下面写“找不到原文件”
+    let isMissing: Bool
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var selection = ShelfSelectionModel.shared
     @StateObject private var viewModel: ShelfItemViewModel
@@ -24,8 +26,9 @@ struct ShelfItemView: View {
     private var isSelected: Bool { viewModel.isSelected }
     private var shouldHideDuringDrag: Bool { selection.isDragging && selection.isSelected(item.id) && false }
     
-    init(item: ShelfItem) {
+    init(item: ShelfItem, isMissing: Bool) {
         self.item = item
+        self.isMissing = isMissing
         _viewModel = StateObject(wrappedValue: ShelfItemViewModel(item: item))
     }
 
@@ -101,16 +104,25 @@ struct ShelfItemView: View {
             .frame(width: 56, height: 56)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .shadow(color: .black.opacity(0.15), radius: 3, x: 0, y: 2)
+            .opacity(isMissing ? 0.35 : 1)
     }
 
     private var textView: some View {
-        Text(item.displayName)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.primary)
-            .lineLimit(2)
-            .truncationMode(.middle)
-            .multilineTextAlignment(.center)
-            .frame(height: 30, alignment: .top)
+        VStack(spacing: 1) {
+            Text(item.displayName)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(isMissing ? .secondary : .primary)
+                .lineLimit(isMissing ? 1 : 2)
+                .truncationMode(.middle)
+                .multilineTextAlignment(.center)
+            if isMissing {
+                Text("Original file not found")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+            }
+        }
+        .frame(height: 30, alignment: .top)
     }
 
     private var backgroundView: some View {
@@ -229,6 +241,8 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
         
         override func mouseDown(with event: NSEvent) {
             mouseDownEvent = event
+            // 按住 ⌃ 点会弹出右键菜单，面板收不到这次点击，不用记
+            ShelfSelectionModel.shared.mouseDownOnItem = !event.modifierFlags.contains(.control)
             onClick?(event, self)
         }
         
@@ -244,6 +258,7 @@ private struct DraggableClickHandler<Content: View>: NSViewRepresentable {
             )
             
             if dragDistance > dragThreshold {
+                ShelfSelectionModel.shared.mouseDownOnItem = false
                 startDragSession(with: event)
                 self.mouseDownEvent = nil
             } else {

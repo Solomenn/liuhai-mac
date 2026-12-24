@@ -23195,6 +23195,76 @@
         }
       }
     },
+    "Original file not found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到原文件"
+          }
+        }
+      }
+    },
+    "Compress Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没压缩成"
+          }
+        }
+      }
+    },
+    "Could Not Open the File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没打开这个文件"
+          }
+        }
+      }
+    },
+    "Rename Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没改成名字"
+          }
+        }
+      }
+    },
+    "Select Files for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要用 %@ 发送的文件"
+          }
+        }
+      }
+    },
+    "Choose files to share via %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要用 %@ 发送的文件"
+          }
+        }
+      }
+    },
+    "Choose an application to open %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择用哪个程序打开 %@"
+          }
+        }
+      }
+    },
     "Nothing is playing" : {
       "localizations" : {
         "zh-Hans" : {

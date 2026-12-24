@@ -82,30 +82,22 @@ class QuickShareService: ObservableObject {
         }
 
         isPickerOpen = true
-        SharingStateManager.shared.beginInteraction()
 
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
-        panel.title = "Select Files for \(provider.id)"
-        panel.message = "Choose files to share via \(provider.id)"
+        panel.title = String(localized: "Select Files for \(provider.id)")
+        panel.message = String(localized: "Choose files to share via \(provider.id)")
 
-        let completion: (NSApplication.ModalResponse) -> Void = { [weak self] response in
-            defer {
-                self?.isPickerOpen = false
-                SharingStateManager.shared.endInteraction()
-            }
-
+        NotchDialog.begin(panel) { [weak self] response in
+            self?.isPickerOpen = false
             if response == .OK && !panel.urls.isEmpty {
                 Task {
                     await self?.shareFilesOrText(panel.urls, using: provider, from: view)
                 }
             }
         }
-
-        let response = panel.runModal()
-        completion(response)
     }
     
     // MARK: - Sharing
@@ -133,8 +125,12 @@ class QuickShareService: ObservableObject {
             let picker = NSSharingServicePicker(items: items)
             picker.delegate = delegate
             delegate.markPickerBegan()
-            if let view {
+            if let view, view.window != nil {
                 picker.show(relativeTo: .zero, of: view, preferredEdge: .minY)
+            } else if let notch = NSApp.windows.first(where: { $0 is BoringNotchSkyLightWindow && $0.isVisible })?.contentView {
+                // 选文件时刘海收起来了，AirDrop 方块已经不在 → 分享菜单显示在收起的刘海下面
+                let y = notch.isFlipped ? 32 : notch.bounds.height - 33
+                picker.show(relativeTo: NSRect(x: notch.bounds.midX, y: y, width: 1, height: 1), of: notch, preferredEdge: notch.isFlipped ? .maxY : .minY)
             }
         }
     }

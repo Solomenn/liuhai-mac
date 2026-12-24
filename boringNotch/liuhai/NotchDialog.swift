@@ -1,0 +1,49 @@
+//
+//  NotchDialog.swift
+//  LiuHai
+//
+//  从展开的刘海里打开的窗口（选文件、改名、转换图片、出错提示）都从这里打开：
+//    先把刘海收起来（刘海永远显示在最前面，不收起就会挡住窗口）→ 把程序切到前台（这样按 Esc 能取消）→ 打开窗口
+//    → 窗口关掉以后，把程序切回后台。
+//
+
+import AppKit
+
+extension Notification.Name {
+    /// NotchDialog 要打开窗口时发出，每个 ContentView 收到就把自己的刘海收起来。
+    static let closeNotchForDialog = Notification.Name("closeNotchForDialog")
+}
+
+@MainActor
+enum NotchDialog {
+    /// 打开选文件或存文件的窗口（NSOpenPanel 是 NSSavePanel 的一种），用户点完按钮后把结果传给 done。
+    static func begin(_ panel: NSSavePanel, done: @escaping @MainActor (NSApplication.ModalResponse) -> Void) {
+        prepare()
+        panel.begin { response in
+            MainActor.assumeIsolated {
+                finish()
+                done(response)
+            }
+        }
+    }
+
+    /// 打开提示窗口，等用户点完按钮，返回点的是哪个按钮。
+    static func run(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        prepare()
+        defer { finish() }
+        return alert.runModal()
+    }
+
+    private static func prepare() {
+        NotificationCenter.default.post(name: .closeNotchForDialog, object: nil)
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// 设置窗口还开着 → 程序留在前台；没开着 → 切回后台（程序坞里的图标消失）。
+    private static func finish() {
+        if SettingsWindowController.shared.window?.isVisible == true { return }
+        NSApp.setActivationPolicy(.accessory)
+        NSApp.deactivate()
+    }
+}
