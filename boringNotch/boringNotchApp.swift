@@ -29,16 +29,16 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("boring.notch", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+        MenuBarExtra("刘海", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
             Button("Settings") {
                 DispatchQueue.main.async {
                     SettingsWindowController.shared.showWindow()
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            CheckForUpdatesView(updater: updaterController.updater)
+            // 刘海不走 Sparkle 自动更新（更新用 README 里的 install.sh），所以这里没有“检查更新”
             Divider()
-            Button("Restart Boring Notch") {
+            Button("重新启动刘海") {
                 ApplicationRelauncher.restart()
             }
             Button("Quit", role: .destructive) {
