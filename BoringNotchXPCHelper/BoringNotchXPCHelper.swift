@@ -150,14 +150,14 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         return false
     }
 
-    /// 把 path 指向的文件改名成 newName，还在原来的文件夹里。那个文件夹里已经有叫 newName 的文件 → 不改，交回系统给的原因。
+    /// 把 path 指向的文件改名成 newName，还在原来的文件夹里。那个文件夹里已经有叫 newName 的文件 → 不改，交回 "exists"；别的原因没改成 → 交回系统给的原因。
     @objc func renameFile(_ path: String, to newName: String, with reply: @escaping (String?) -> Void) {
         let old = URL(fileURLWithPath: path)
         do {
             try FileManager.default.moveItem(at: old, to: old.deletingLastPathComponent().appendingPathComponent(newName))
             reply(nil)
         } catch {
-            reply(error.localizedDescription)
+            reply((error as NSError).code == NSFileWriteFileExistsError ? "exists" : error.localizedDescription)
         }
     }
 

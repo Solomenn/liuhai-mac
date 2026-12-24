@@ -26,6 +26,9 @@ final class ShelfSelectionModel: ObservableObject {
     /// 面板每次被点都会收到点击，点在文件上也一样，所以靠它分辨：true → 保留选中；false（点的是空白）→ 取消选中。
     var mouseDownOnItem = false
 
+    /// 刚做好的新文件（见 NotchDialog.showInShelf）。暂存器一排放不下时，ShelfView 滚到这个文件，然后改回 nil。
+    @Published var scrollTarget: UUID?
+
     func isSelected(_ id: UUID) -> Bool { selectedIDs.contains(id) }
 
     var hasSelection: Bool { !selectedIDs.isEmpty }

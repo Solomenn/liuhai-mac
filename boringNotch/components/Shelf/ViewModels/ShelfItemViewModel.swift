@@ -778,7 +778,7 @@ final class ShelfItemViewModel: ObservableObject {
                     try FileManager.default.moveItem(at: fileURL, to: newURL)
                 } catch {
                     if let message = await XPCHelperClient.shared.renameFile(path: fileURL.path, to: newName) {
-                        showErrorAlert(title: String(localized: "Rename Failed"), message: message)
+                        showErrorAlert(title: String(localized: "Rename Failed"), message: message == "exists" ? String(localized: "There is already a file named \(newName) in this folder.") : message)
                         return
                     }
                 }

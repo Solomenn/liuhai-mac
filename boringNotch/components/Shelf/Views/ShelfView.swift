@@ -74,11 +74,21 @@ struct ShelfView: View {
                 }
                 .transition(Motion.swap)
             } else {
-                ScrollView(.horizontal) {
-                    HStack(spacing: spacing) {
-                        ForEach(tvm.items) { item in
-                            ShelfItemView(item: item, isMissing: tvm.missingIDs.contains(item.id))
-                                .transition(Motion.item)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: spacing) {
+                            ForEach(tvm.items) { item in
+                                ShelfItemView(item: item, isMissing: tvm.missingIDs.contains(item.id))
+                                    .transition(Motion.item)
+                            }
+                        }
+                    }
+                    .onChange(of: selection.scrollTarget, initial: true) { _, target in
+                        guard let target else { return }
+                        selection.scrollTarget = nil
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(100))   // 等新文件排进这一排
+                            withAnimation(Motion.content) { proxy.scrollTo(target, anchor: .trailing) }
                         }
                     }
                 }

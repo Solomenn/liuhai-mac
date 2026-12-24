@@ -23345,6 +23345,16 @@
         }
       }
     },
+    "There is already a file named %@ in this folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件夹里已经有一个叫 %@ 的文件了。"
+          }
+        }
+      }
+    },
     "Nothing is playing" : {
       "localizations" : {
         "zh-Hans" : {

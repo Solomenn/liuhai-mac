@@ -32,11 +32,12 @@ enum RenameDialog {
 
         // 窗口出来以后，只选中扩展名前面的部分，直接打字就能换掉（和访达一样）
         let base = (name as NSString).deletingPathExtension
-        RunLoop.main.perform(inModes: [.modalPanel]) {
+        let select = Timer(timeInterval: 0.05, repeats: false) { _ in
             MainActor.assumeIsolated {
                 field.currentEditor()?.selectedRange = NSRange(location: 0, length: (base as NSString).length)
             }
         }
+        RunLoop.main.add(select, forMode: .modalPanel)
 
         let response = withExtendedLifetime(watcher) { NotchDialog.run(alert) }
         guard response == .alertFirstButtonReturn else { return nil }

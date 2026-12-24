@@ -46,8 +46,13 @@ enum NotchDialog {
     static func showInShelf(_ item: ShelfItem) {
         ShelfStateViewModel.shared.add([item])
         ShelfSelectionModel.shared.selectSingle(item)
-        BoringViewCoordinator.shared.currentView = .shelf
-        NotificationCenter.default.post(name: .openNotchForShelf, object: nil)
+        ShelfSelectionModel.shared.scrollTarget = item.id
+        // 点完右键菜单时鼠标常常已经不在刘海上，刘海会在 0.1 秒后收起。等 0.3 秒：收起了 → 重新展开；没收起 → 本来就开着
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            BoringViewCoordinator.shared.currentView = .shelf
+            NotificationCenter.default.post(name: .openNotchForShelf, object: nil)
+        }
     }
 
     static func prepare() {
