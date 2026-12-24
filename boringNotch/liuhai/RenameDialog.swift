@@ -18,7 +18,7 @@ enum RenameDialog {
         alert.addButton(withTitle: String(localized: "Rename"))
         alert.addButton(withTitle: String(localized: "Cancel"))
 
-        let field = NSTextField(string: name)
+        let field = FileNameField(string: name)
         field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
@@ -30,15 +30,6 @@ enum RenameDialog {
         field.delegate = watcher
         check()
 
-        // 窗口出来以后，只选中扩展名前面的部分，直接打字就能换掉（和访达一样）
-        let base = (name as NSString).deletingPathExtension
-        let select = Timer(timeInterval: 0.05, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                field.currentEditor()?.selectedRange = NSRange(location: 0, length: (base as NSString).length)
-            }
-        }
-        RunLoop.main.add(select, forMode: .modalPanel)
-
         let response = withExtendedLifetime(watcher) { NotchDialog.run(alert) }
         guard response == .alertFirstButtonReturn else { return nil }
 
@@ -46,6 +37,22 @@ enum RenameDialog {
         let ext = (name as NSString).pathExtension
         if (new as NSString).pathExtension.isEmpty && !ext.isEmpty { new += "." + ext }
         return new
+    }
+}
+
+/// 文件名输入框：光标进来时，只选中扩展名前面的部分，直接打字就能换掉（和访达一样）。
+private final class FileNameField: NSTextField {
+    override func becomeFirstResponder() -> Bool {
+        let became = super.becomeFirstResponder()
+        // 系统接着会把整个名字选中，等它选完再改
+        RunLoop.main.perform(inModes: [.modalPanel]) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let base = (self.stringValue as NSString).deletingPathExtension
+                self.currentEditor()?.selectedRange = NSRange(location: 0, length: (base as NSString).length)
+            }
+        }
+        return became
     }
 }
 

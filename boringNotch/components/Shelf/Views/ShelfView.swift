@@ -83,13 +83,10 @@ struct ShelfView: View {
                             }
                         }
                     }
-                    .onChange(of: selection.scrollTarget, initial: true) { _, target in
+                    .onChange(of: selection.scrollTarget) { _, target in
                         guard let target else { return }
                         selection.scrollTarget = nil
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(100))   // 等新文件排进这一排
-                            withAnimation(Motion.content) { proxy.scrollTo(target, anchor: .trailing) }
-                        }
+                        withAnimation(Motion.content) { proxy.scrollTo(target) }
                     }
                 }
                 .padding(-spacing)
