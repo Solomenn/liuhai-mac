@@ -44,7 +44,7 @@ sleep 6; $B/Mouse chord 4 0 0; sleep 1; shot 43b-hotkey-song-music; sleep 3
 # 5. 设置窗口：⌘, 打不打得开（刘海在后台）、⌘W 关不关得掉、关掉以后程序坞图标在不在
 $B/Mouse rclick $CX 15; sleep 1.5; shot 44-right-click-notch; $B/Mouse key 53 0 0; sleep 1; away
 $B/Mouse click $CX 8; sleep 2; $B/Mouse click 724 15; sleep 3; away; shot 44b-settings
-$B/Mouse cmd 13 0 0; sleep 1.5; shot 44c-after-cmd-w
+$B/Mouse cmd 13 0 0; $B/Mouse release 0 0; sleep 1.5; shot 44c-after-cmd-w
 
 # 6. 暂存器
 mkdir -p ~/shelf-test && [ -f ~/shelf-test/hello.txt ] || echo hello > ~/shelf-test/hello.txt
@@ -67,7 +67,7 @@ away; rm -f ~/shelf-test/photo.png; $B/Mouse click $CX 8; sleep 2; $B/Mouse clic
 cp $S/40-installed.png ~/shelf-test/photo.png; sleep 1
 
 # 7. agent 正等回答时拖文件过来
-away; ( curl -s --max-time 70 -X POST -H 'Content-Type: application/json' -d '{"cwd":"/Users/me/app","tool_name":"Bash","tool_input":{"command":"npm test"}}' http://127.0.0.1:47823/ > $S/46-agent.txt ) &
+away; ( curl -s --max-time 70 -X POST -H 'Content-Type: application/json' -d '{"cwd":"/Users/me/app","tool_name":"Bash","tool_input":{"command":"npm test"}}' http://127.0.0.1:47823/claude-code/permission-request > $S/46-agent.txt ) &
 sleep 2.5; drag 600 100; shot 46-drag-over-agent; $B/Mouse up 600 100; sleep 2; shot 46b-dropped-on-agent
 pkill -x curl; sleep 2; away; $B/Mouse click $CX 8; sleep 2; $B/Mouse click 297 15; sleep 1.5; shot 46c-shelf-after
 # 设置里关掉暂存器以后拖文件过来
