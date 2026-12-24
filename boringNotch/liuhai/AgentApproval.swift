@@ -4,7 +4,7 @@
 //
 //  写代码的 agent（Claude Code）要用一个工具、需要你同意时，刘海弹出来问你允许还是拒绝。
 //  按时间顺序：
-//    1. 刘海启动时，AgentApprovalManager 在本机 127.0.0.1 的 47823 端口上等连接（只有这台 Mac 自己能连）
+//    1. 刘海启动时，AgentApprovalManager 在本机回环网卡（127.0.0.1）的 47823 端口上等连接（只有这台 Mac 自己能连）
 //    2. Claude Code 要弹出“是否允许”时，先运行 PermissionRequest 钩子（scripts/install-claude-code-hook.sh 把它写进 ~/.claude/settings.json）：
 //       钩子用 curl 把 Claude Code 交给它的 JSON（里面有 tool_name、tool_input、cwd）原样 POST 到这个端口
 //    3. AgentApprovalManager 把这次请求排进 queue → ContentView 看到 queue 不是空的，展开刘海，显示 AgentApprovalView
@@ -50,9 +50,9 @@ final class AgentApprovalManager: ObservableObject {
     /// 在 127.0.0.1:47823 上等连接。端口被占用等原因开不起来 → 打印原因，这个功能不可用，刘海其他功能照常。
     private func start() {
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: Self.port)!)
+        parameters.requiredInterfaceType = .loopback   // 只在本机回环网卡上等连接，别的电脑连不进来
         do {
-            let listener = try NWListener(using: parameters)
+            let listener = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: Self.port)!)
             listener.newConnectionHandler = { connection in
                 Task { @MainActor in AgentApprovalManager.shared.accept(connection) }
             }

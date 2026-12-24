@@ -13,6 +13,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// 助手交回的一个菜单栏图标。字段的意思见 BoringNotchXPCHelper/MenuBarItemsReader.swift 的 menuBarItems(with:)。
 struct MenuBarItemInfo: Codable, Identifiable, Equatable {
