@@ -1,0 +1,15 @@
+build: ok
+screen: 1024x768
+fake notch right x: 800
+first-instance-gone: yes (want yes)
+running: yes (want yes)
+agent-collapse-then-hotkey-allow: 1 (want 1)
+agent-hotkey-deny: 1 (want 1)
+alive-after-idle-hotkey: yes (want yes)
+agent-timeout-empty: {} (want {})
+question-goes-to-terminal: {} (want {})
+shortcut-ignored-while-collapsed:  (want )
+shortcut-works-after-reopen: 1 (want 1)
+shortcut-ignored-in-first-second:  (want )
+shortcut-after-first-second: 1 (want 1)
+still-running: yes (want yes)

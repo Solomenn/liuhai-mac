@@ -1,0 +1,198 @@
+++ dirname ci/test.sh
++ cd ci/..
++ export LIUHAI_FAKE_BATTERY=1
++ LIUHAI_FAKE_BATTERY=1
++ S=shots
++ B=build
++ APP=build/LiuHai.app
++ PREFS=/Users/runner/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
++ pkill -9 -x LiuHai
++ pkill -x FakePlayer
++ pkill -x DummyStatus
++ sleep 1
++ build/Mouse release 0 0
+++ osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.width'
++ W=1024
+++ osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.height'
++ H=768
++ echo 'screen: 1024x768'
++ CX=512
++ for N in DummyA DummyB DummyC
++ open build/DummyA.app
++ for N in DummyA DummyB DummyC
++ open build/DummyB.app
++ for N in DummyA DummyB DummyC
++ open build/DummyC.app
++ sleep 3
++ build/FakePlayer /Users/runner/work/liuhai-mac/liuhai-mac/build/tone.wav
++ build/ListItems
+++ awk '$1 ~ /^Dummy/ { r = $2 + $4; if (r > m) m = r } END { print m + 2 }' shots/menubar-items.txt
++ FAKE_X=800
++ echo 'fake notch right x: 800'
++ defaults delete /Users/runner/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
++ sleep 8
++ build/LiuHai.app/Contents/MacOS/LiuHai -AppleLanguages '(zh-Hans)'
++ shot 00-first-launch
++ screencapture -x shots/00-first-launch.png
++ quit_app
++ osascript -e 'quit app "LiuHai"'
++ sleep 1
++ pkill -9 -x LiuHai
++ for i in 1 2 3 4 5 6 7 8 9 10
++ pgrep -x LiuHai
++ break
+++ pgrep -x LiuHai
+++ echo yes
++ check first-instance-gone yes yes
++ '[' yes = yes ']'
++ echo 'first-instance-gone: yes (want yes)'
++ defaults write /Users/runner/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist firstLaunch -bool NO
++ defaults write /Users/runner/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist showWhatsNew -bool NO
++ start_app
++ sleep 10
++ LIUHAI_FAKE_NOTCH_RIGHT_X=800
++ build/LiuHai.app/Contents/MacOS/LiuHai -AppleLanguages '(zh-Hans)'
++ pgrep -x LiuHai
++ check running yes yes
++ '[' yes = yes ']'
++ echo 'running: yes (want yes)'
++ shot 01-closed-music-lyrics
++ screencapture -x shots/01-closed-music-lyrics.png
++ build/Mouse move 512 400
++ sleep 0.5
++ build/Mouse click 512 8
++ sleep 2
++ shot 02-open
++ screencapture -x shots/02-open.png
++ build/Mouse hover 347 15
++ sleep 1
++ shot 02a-tab-hover-label
++ screencapture -x shots/02a-tab-hover-label.png
++ build/Mouse click 347 15
++ sleep 1.5
++ shot 02b-menubar-tab
++ screencapture -x shots/02b-menubar-tab.png
++ build/Mouse click 259 75
++ sleep 2
++ shot 02c-after-click-icon
++ screencapture -x shots/02c-after-click-icon.png
++ build/Mouse key 53 0 0
++ sleep 1
++ cat
++ build/Mouse move 512 600
++ sleep 1.5
++ ask 04-agent-collapse-allow
++ sleep 0.3
++ curl -s --max-time 70 -X POST -H 'Content-Type: application/json' --data-binary @/tmp/req.json http://127.0.0.1:47823/claude-code/permission-request
++ shot 04a-just-appeared
++ screencapture -x shots/04a-just-appeared.png
++ sleep 2
++ shot 04b-ready
++ screencapture -x shots/04b-ready.png
++ for i in 1 2 3 4 5 6
++ shot 04b-frame1
++ screencapture -x shots/04b-frame1.png
++ sleep 0.4
++ for i in 1 2 3 4 5 6
++ shot 04b-frame2
++ screencapture -x shots/04b-frame2.png
++ sleep 0.4
++ for i in 1 2 3 4 5 6
++ shot 04b-frame3
++ screencapture -x shots/04b-frame3.png
++ sleep 0.4
++ for i in 1 2 3 4 5 6
++ shot 04b-frame4
++ screencapture -x shots/04b-frame4.png
++ sleep 0.4
++ for i in 1 2 3 4 5 6
++ shot 04b-frame5
++ screencapture -x shots/04b-frame5.png
++ sleep 0.4
++ for i in 1 2 3 4 5 6
++ shot 04b-frame6
++ screencapture -x shots/04b-frame6.png
++ sleep 0.4
++ build/Mouse click 788 55
++ sleep 1
++ build/Mouse move 512 600
++ sleep 1.5
++ shot 04c-collapsed-marker
++ screencapture -x shots/04c-collapsed-marker.png
++ build/Mouse move 512 10
++ sleep 2
++ shot 04d-reopened
++ screencapture -x shots/04d-reopened.png
++ build/Mouse chord 36 0 0
++ echo
++ echo 'exit 0'
++ sleep 1.5
++ shot 04e-after-hotkey-allow
++ screencapture -x shots/04e-after-hotkey-allow.png
+++ grep -c '"behavior":"allow"' shots/04-agent-collapse-allow.txt
++ check agent-collapse-then-hotkey-allow 1 1
++ '[' 1 = 1 ']'
++ echo 'agent-collapse-then-hotkey-allow: 1 (want 1)'
++ build/Mouse move 512 600
++ sleep 1.5
++ ask 05-agent-hotkey-deny
++ sleep 2.5
++ curl -s --max-time 70 -X POST -H 'Content-Type: application/json' --data-binary @/tmp/req.json http://127.0.0.1:47823/claude-code/permission-request
++ shot 05a-ask
++ screencapture -x shots/05a-ask.png
++ build/Mouse chord 53 0 0
++ echo
++ echo 'exit 0'
++ sleep 1.5
+++ grep -c '"behavior":"deny"' shots/05-agent-hotkey-deny.txt
++ check agent-hotkey-deny 1 1
++ '[' 1 = 1 ']'
++ echo 'agent-hotkey-deny: 1 (want 1)'
++ build/Mouse chord 36 0 0
++ sleep 1
++ pgrep -x LiuHai
++ check alive-after-idle-hotkey yes yes
++ '[' yes = yes ']'
++ echo 'alive-after-idle-hotkey: yes (want yes)'
++ build/Mouse move 512 600
++ ask 06-agent-timeout
++ sleep 30
++ curl -s --max-time 70 -X POST -H 'Content-Type: application/json' --data-binary @/tmp/req.json http://127.0.0.1:47823/claude-code/permission-request
++ shot 06a-half-time
++ screencapture -x shots/06a-half-time.png
++ sleep 34
++ echo
++ echo 'exit 0'
++ shot 06b-after-timeout
++ screencapture -x shots/06b-after-timeout.png
+++ head -1 shots/06-agent-timeout.txt
++ check agent-timeout-empty '{}' '{}'
++ '[' '{}' = '{}' ']'
++ echo 'agent-timeout-empty: {} (want {})'
++ build/Mouse click 512 8
++ sleep 2
++ build/Mouse click 724 15
++ sleep 3
++ shot 07-settings
++ screencapture -x shots/07-settings.png
++ build/Mouse click 255 374
++ sleep 1.5
++ shot 07b-settings-claude-code
++ screencapture -x shots/07b-settings-claude-code.png
++ bash ci/walk.sh
+ci/walk.sh: line 16: 74351 Done                    printf '%s' "$2"
+     74352 Terminated: 15          | curl -s --max-time 70 -X POST -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:47823/claude-code/permission-request > "$S/$1.txt"
+ci/walk.sh: line 13: 78161 Killed: 9               LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1
+ci/walk2.sh: line 32: 81074 Terminated: 15          ( curl -s --max-time 70 -X POST -H 'Content-Type: application/json' -d '{"cwd":"/Users/me/app","tool_name":"Bash","tool_input":{"command":"npm test"}}' http://127.0.0.1:47823/ > $S/31-agent.txt )
+
+ci/walk2.sh: line 9: 82545 Killed: 9               LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1
+ci/walk2.sh: line 9: 84046 Killed: 9               LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1
+ci/walk2.sh: line 9: 85142 Killed: 9               LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1
+ci/walk.sh: line 99: 78821 Killed: 9               LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1
+ci/test.sh: line 140: 68579 Terminated: 15          $B/FakePlayer "$PWD/$B/tone.wav" > $S/fakeplayer.txt 2>&1
+ci/test.sh: line 140: 69128 Killed: 9               LIUHAI_FAKE_NOTCH_RIGHT_X=$FAKE_X $APP/Contents/MacOS/LiuHai -AppleLanguages "(zh-Hans)" >> $S/app-stdout.txt 2>&1
++ pgrep -x LiuHai
++ check still-running yes yes
++ '[' yes = yes ']'
++ echo 'still-running: yes (want yes)'
++ log show --last 8m --predicate 'process == "LiuHai" OR process == "BoringNotchXPCHelper"' --style compact

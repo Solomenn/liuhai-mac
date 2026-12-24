@@ -1,0 +1,15 @@
+kTCCServiceAccessibility|com.solomenn.liuhai|0
+kTCCServiceAccessibility|com.solomenn.liuhai.BoringNotchXPCHelper|0
+kTCCServiceAccessibility|/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/MacOS/LiuHai|0
+kTCCServiceAccessibility|/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/XPCServices/BoringNotchXPCHelper.xpc/Contents/MacOS/BoringNotchXPCHelper|0
+kTCCServiceAccessibility|/Users/runner/work/liuhai-mac/liuhai-mac/build/Mouse|2
+kTCCServicePostEvent|com.solomenn.liuhai|2
+kTCCServicePostEvent|com.solomenn.liuhai.BoringNotchXPCHelper|2
+kTCCServicePostEvent|/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/MacOS/LiuHai|2
+kTCCServicePostEvent|/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/XPCServices/BoringNotchXPCHelper.xpc/Contents/MacOS/BoringNotchXPCHelper|2
+kTCCServicePostEvent|/Users/runner/work/liuhai-mac/liuhai-mac/build/Mouse|2
+kTCCServiceScreenCapture|com.solomenn.liuhai|2
+kTCCServiceScreenCapture|com.solomenn.liuhai.BoringNotchXPCHelper|2
+kTCCServiceScreenCapture|/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/MacOS/LiuHai|2
+kTCCServiceScreenCapture|/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/XPCServices/BoringNotchXPCHelper.xpc/Contents/MacOS/BoringNotchXPCHelper|2
+kTCCServiceScreenCapture|/Users/runner/work/liuhai-mac/liuhai-mac/build/Mouse|2

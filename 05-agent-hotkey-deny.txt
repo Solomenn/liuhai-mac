@@ -1,0 +1,2 @@
+{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"用户在刘海里点了拒绝"}}}
+exit 0

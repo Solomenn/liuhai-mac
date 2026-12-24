@@ -1,0 +1,27 @@
+Xcode 26.6
+Build version 17F113
+** BUILD SUCCEEDED **
+Executable=/Users/runner/work/liuhai-mac/liuhai-mac/build/LiuHai.app/Contents/MacOS/LiuHai
+Identifier=com.solomenn.liuhai
+Format=app bundle with Mach-O universal (x86_64 arm64)
+CodeDirectory v=20400 size=23596 flags=0x2(adhoc) hashes=727+7 location=embedded
+Signature=adhoc
+Info.plist entries=34
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=52
+Internal requirements count=0 size=12
+[Dict]
+	[Key] com.apple.security.app-sandbox
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.automation.apple-events
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.device.camera
+	[Value]
+		[Bool] true
+	[Key] com.apple.security.files.bookmarks.app-scope
+build/DummyA.app: replacing existing signature
+build/DummyB.app: replacing existing signature
+build/DummyC.app: replacing existing signature
+BUILD OK
