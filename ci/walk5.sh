@@ -18,7 +18,11 @@ osascript -e 'tell application "Finder" to close every window' 2>/dev/null
 
 defaults write "$PREFS" boringShelf -bool YES; $B/Mouse key 53 0 0; $B/Mouse release 0 0; sleep 1
 ( cd build && rm -f t.zip && ditto -c -k --keepParent LiuHai.app t.zip )
-LH_ZIP=$PWD/build/t.zip bash install.sh > $S/50-install.txt 2>&1; sleep 8; away
+LH_ZIP=$PWD/build/t.zip bash install.sh > $S/50-install.txt 2>&1; sleep 8
+# 再装一次（更新）：运行的要换成新的那个，旧版的后台小程序不能留着
+OLD=$(pgrep -x LiuHai); LH_ZIP=$PWD/build/t.zip bash install.sh > $S/50-update.txt 2>&1; say "update exit: $?"; sleep 6; NEW=$(pgrep -x LiuHai)
+[ -n "$NEW" ] && [ "$OLD" != "$NEW" ] && say "new version running after update: yes" || say "new version running after update: no ($OLD -> $NEW)"
+say "adapters after update: $(pgrep -f /Applications/LiuHai.app/Contents/Resources/mediaremote-adapter | wc -l)"; away
 
 # 6、7：重复打开；没放歌时按 ⌃⌥H
 $B/Mouse chord 4 0 0; sleep 1; shot 50-hotkey-no-music; sleep 3
@@ -72,9 +76,11 @@ away; defaults write "$PREFS" boringShelf -bool YES
 # 9：README 里的卸载命令，从 README 里原样取出来运行（“卸载”那一节的第二段代码）
 if [ "$(python3 -c 'print(open("README.md").read().split("## 卸载")[1].count("```bash"))')" = 2 ]; then
   python3 -c 'print(open("README.md").read().split("## 卸载")[1].split("```bash")[2].split("```")[0])' > /tmp/uninstall.sh
-  ps -axo pid,ppid,lstart,command | grep -i "[l]iuhai" > $S/57-ps-before.txt
+  ps -axo pid,ppid,lstart,command | grep -i "[l]iuhai" > $S/57-ps-before.txt; pkill -9 -f build/LiuHai.app/
   bash /tmp/uninstall.sh > $S/57-uninstall.txt 2>&1; sleep 2
   for f in /Applications/LiuHai.app ~/Library/Keychains/liuhai-signing.keychain-db ~/Library/Containers/com.solomenn.liuhai; do [ -e "$f" ] && say "left: $f" || say "gone: $f"; done
-  pgrep -x LiuHai > /dev/null && say "still running after uninstall"; ps -axo pid,ppid,lstart,command | grep -i "[l]iuhai" > $S/57-ps-after.txt; security list-keychains -d user >> $S/result.txt
+  pgrep -f "/LiuHai.app/" > /dev/null && say "still running after uninstall"; ps -axo pid,ppid,lstart,command | grep -i "[l]iuhai" > $S/57-ps-after.txt; security list-keychains -d user >> $S/result.txt
 fi
 osascript -e 'tell application "Finder" to close every window' 2>/dev/null
+# 卸载时把辅助功能权限也关了 → 重新打开，后面别的测试要用
+sudo python3 ci/grant.py "$PWD" > /dev/null; sudo killall tccd; defaults write "$PREFS" firstLaunch -bool NO

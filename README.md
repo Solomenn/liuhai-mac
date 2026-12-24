@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/Solomenn/liuhai-mac/main/scripts/in
 再运行下面几行。它们依次是：退出刘海，关掉给过刘海的系统权限，删掉软件，删掉安装时生成的签名证书，删掉刘海的设置和暂存器（拖进暂存器的文件，原文件不受影响）：
 
 ```bash
-pkill -x LiuHai
+pkill -9 -f /Applications/LiuHai.app/
 tccutil reset All com.solomenn.liuhai
 rm -rf /Applications/LiuHai.app
 security delete-keychain ~/Library/Keychains/liuhai-signing.keychain-db

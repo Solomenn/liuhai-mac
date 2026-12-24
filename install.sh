@@ -58,8 +58,15 @@ echo "签名要求：$(codesign -d -r- "$TMP/unzipped/LiuHai.app" 2>&1 | grep de
 
 # 4. 退出旧的，换成新的，打开
 if [ -z "${LH_NOOPEN:-}" ]; then
-  osascript -e 'quit app "LiuHai"' 2>/dev/null || true
-  pkill -x LiuHai 2>/dev/null || true
+  # 刘海正在运行吗？
+  #   在 → 先让它正常退出，最多等 5 秒；5 秒后还在 → 强制结束（刘海不理会普通的 pkill，要用 -9），不然打开的还是旧版
+  #   不在 → 不用管
+  if pgrep -x LiuHai >/dev/null; then
+    osascript -e 'quit app "LiuHai"' >/dev/null 2>&1 || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x LiuHai >/dev/null || break; sleep 0.5; done
+    pkill -9 -x LiuHai 2>/dev/null || true
+  fi
+  pkill -9 -f "$APPS/LiuHai.app/" 2>/dev/null || true   # 旧版留下的后台小程序（读菜单栏图标的、读正在放的歌的）也结束
   sleep 1
 fi
 mkdir -p "$APPS"
