@@ -58,6 +58,7 @@ struct MarqueeText: View {
                         .opacity(needsScrolling ? 1 : 0)
                 }
                 .id(text)
+                .transition(Motion.swap)   // 文字换了（换歌）→ 旧的模糊着退掉，新的模糊着出现
                 .font(font)
                 .foregroundColor(textColor)
                 .fixedSize(horizontal: true, vertical: false)
@@ -84,6 +85,7 @@ struct MarqueeText: View {
                     }
                 }
             }
+            .animation(Motion.content, value: text)
             .frame(width: frameWidth, alignment: .leading)
             .clipped()
         }

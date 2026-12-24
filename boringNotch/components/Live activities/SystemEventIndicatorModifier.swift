@@ -65,6 +65,7 @@ struct SystemEventIndicatorModifier: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white)
                         .monospacedDigit()
+                        .contentTransition(.numericText())
                         .frame(width: 35, alignment: .trailing)
                 }
             } else {

@@ -254,60 +254,68 @@ struct AgentApprovalView: View {
     @ObservedObject var manager = AgentApprovalManager.shared
     /// 这个面板自己的编号，用来在 AgentApprovalManager.readyFor 里登记“按钮能点了”。
     @State private var viewID = UUID()
+    /// 最近显示过的请求，面板消失的动画里用。
+    @State private var lastShown: AgentApprovalManager.Request?
 
     var body: some View {
-        if let request = manager.current {
+        // 最后一个请求回答完，manager.current 已经是 nil 了，但面板还要过一小会儿才完全消失 → 这段时间接着显示刚回答的那个，不变成空白
+        if let request = manager.current ?? lastShown {
             let ready = manager.readyFor[viewID] == request.id
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: request.toolName == "Bash" ? "terminal" : "doc.text")
-                    Text(verbatim: request.folder.isEmpty ? request.toolName : "\(request.toolName) · \(request.folder)")
-                        .lineLimit(1)
-                    Spacer()
-                    if manager.queue.count > 1 {
-                        Text("\(manager.queue.count - 1) more waiting")
-                            .font(.system(size: 11))
-                    }
-                    Button {
-                        manager.setReady(viewID: viewID, requestID: nil)
-                        vm.close()
-                    } label: {
-                        Image(systemName: "chevron.up")
-                            .frame(width: 24, height: 20)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Hide for now"))
-                }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.gray)
-
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(request.lines) { line in
-                            lineView(line)
+            ZStack {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: request.toolName == "Bash" ? "terminal" : "doc.text")
+                        Text(verbatim: request.folder.isEmpty ? request.toolName : "\(request.toolName) · \(request.folder)")
+                            .lineLimit(1)
+                        Spacer()
+                        if manager.queue.count > 1 {
+                            Text("\(manager.queue.count - 1) more waiting")
+                                .font(.system(size: 11))
                         }
-                        if !request.summary.isEmpty {
-                            Text(verbatim: request.summary)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.gray)
+                        Button {
+                            manager.setReady(viewID: viewID, requestID: nil)
+                            vm.close()
+                        } label: {
+                            Image(systemName: "chevron.up")
+                                .frame(width: 24, height: 20)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(Text("Hide for now"))
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .scrollIndicatorsFlash(onAppear: true)
-                .id(request.id)   // 换到下一个请求时，从头开始显示
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.gray)
 
-                HStack(spacing: 16) {
-                    decisionButton(icon: "xmark", label: "Deny", color: .red, name: .agentDeny) { manager.decide(allow: false) }
-                        .disabled(!ready)
-                        .opacity(ready ? 1 : 0.4)
-                    countdown(for: request)
-                    decisionButton(icon: "checkmark", label: "Allow", color: .green, name: .agentAllow) { manager.decide(allow: true) }
-                        .disabled(!ready)
-                        .opacity(ready ? 1 : 0.4)
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 2) {
+                            ForEach(request.lines) { line in
+                                lineView(line)
+                            }
+                            if !request.summary.isEmpty {
+                                Text(verbatim: request.summary)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.gray)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollIndicatorsFlash(onAppear: true)
+
+                    HStack(spacing: 16) {
+                        decisionButton(icon: "xmark", label: "Deny", color: .red, name: .agentDeny) { decide(request, allow: false) }
+                            .disabled(!ready)
+                            .opacity(ready ? 1 : 0.4)
+                        countdown(for: request)
+                        decisionButton(icon: "checkmark", label: "Allow", color: .green, name: .agentAllow) { decide(request, allow: true) }
+                            .disabled(!ready)
+                            .opacity(ready ? 1 : 0.4)
+                    }
                 }
+                .id(request.id)
+                .transition(Motion.next)   // 换到下一个请求 → 新的从右边来，回答过的往左边走
             }
+            .animation(Motion.content, value: request.id)
+            .animation(.easeOut(duration: 0.25), value: ready)
             .padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
@@ -329,12 +337,20 @@ struct AgentApprovalView: View {
                     }
             }
             .task(id: request.id) {
+                lastShown = request
                 manager.setReady(viewID: viewID, requestID: nil)
                 try? await Task.sleep(for: .seconds(1))
                 if !Task.isCancelled { manager.setReady(viewID: viewID, requestID: request.id) }
             }
             .onDisappear { manager.setReady(viewID: viewID, requestID: nil) }
         }
+    }
+
+    /// 点了 ✗ 或 ✓。只有点的那个面板正显示着现在排第一的请求、而且按钮能点时才回答：
+    /// 换到下一个请求的动画里，回答过的面板还没完全消失，这时又点到它上面的按钮 → 什么都不做，不会替下一个请求回答。
+    private func decide(_ request: AgentApprovalManager.Request, allow: Bool) {
+        guard manager.current?.id == request.id, manager.readyFor[viewID] == request.id else { return }
+        manager.decide(allow: allow)
     }
 
     /// ✗ 和 ✓ 中间的倒计时：一条随时间变短的细条，右边写着还剩几秒。
@@ -346,11 +362,14 @@ struct AgentApprovalView: View {
                     Capsule()
                         .fill(Color.gray.opacity(0.6))
                         .frame(width: geo.size.width * left / AgentApprovalManager.timeoutSeconds)
+                        .animation(.linear(duration: 0.5), value: left)   // 每半秒算一次，中间匀速变短
                 }
                 .frame(height: 3)
                 Text("\(Int(left.rounded())) s left")
                     .font(.system(size: 10).monospacedDigit())
                     .foregroundStyle(.gray)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(Motion.content, value: Int(left.rounded()))
                     .fixedSize()
             }
         }
@@ -384,7 +403,7 @@ struct AgentApprovalView: View {
             .frame(width: 96, height: 30)
             .background(Capsule().fill(color.opacity(0.85)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(Text(label))
     }
 }
@@ -407,6 +426,7 @@ struct AgentPendingMarker: View {
             .foregroundStyle(.orange)
             .frame(height: 16)
             .padding(.bottom, 6)
+            .transition(Motion.drop)
         }
     }
 }

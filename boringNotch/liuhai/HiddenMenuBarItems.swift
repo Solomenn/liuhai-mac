@@ -172,7 +172,8 @@ struct HiddenMenuBarItemsView: View {
                                 .frame(width: 68)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressStyle())
+                            .liftOnHover()
                         }
                     }
                     .padding(.top, 8)

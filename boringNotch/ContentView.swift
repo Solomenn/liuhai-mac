@@ -120,11 +120,13 @@ struct ContentView: View {
                 mainLayout
                     .frame(height: vm.notchState == .open ? vm.notchSize.height : nil)
                     .conditionalModifier(true) { view in
-                        let openAnimation = Animation.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)
-                        let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
+                        // 收着的刘海，鼠标停在上面 → 轻轻长大一点，表示可以打开（从上边缘往下长，不会离开屏幕顶部）
+                        let swells = vm.notchState == .closed && isHovering && !Motion.isReduced
                         
                         return view
-                            .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
+                            .scaleEffect(x: swells ? 1.05 : 1, y: swells ? 1.1 : 1, anchor: .top)
+                            .animation(Motion.touch, value: swells)
+                            .animation(vm.notchState == .open ? Motion.open : Motion.close, value: vm.notchState)
                             .animation(.smooth, value: gestureProgress)
                     }
                     .contentShape(Rectangle())
@@ -337,6 +339,7 @@ struct ContentView: View {
                               .padding(.bottom, 10)
                               .padding(.leading, 4)
                               .padding(.trailing, 8)
+                              .transition(Motion.drop)
                           }
                           // Old sneak peek music
                           else if coordinator.sneakPeek.type == .music {
@@ -349,6 +352,7 @@ struct ContentView: View {
                                   }
                                   .foregroundStyle(.gray)
                                   .padding(.bottom, 10)
+                                  .transition(Motion.drop)
                               }
                           }
                       }
@@ -366,26 +370,24 @@ struct ContentView: View {
               }
               .zIndex(2)
             if vm.notchState == .open {
-                VStack {
+                // ZStack：换标签页时，新旧两页叠在一起换，不会一上一下排开
+                ZStack(alignment: .top) {
                     // agent 在等你回答“是否允许”时，先显示这个，回答完再回到原来的标签页
                     if agentApproval.current != nil {
-                        AgentApprovalView()
+                        AgentApprovalView().transition(Motion.swap)
                     } else {
                         switch coordinator.currentView {
                         case .home:
-                            NotchHomeView(albumArtNamespace: albumArtNamespace)
+                            NotchHomeView(albumArtNamespace: albumArtNamespace).transition(Motion.swap)
                         case .shelf:
-                            ShelfView()
+                            ShelfView().transition(Motion.swap)
                         case .menuBar:
-                            HiddenMenuBarItemsView()
+                            HiddenMenuBarItemsView().transition(Motion.swap)
                         }
                     }
                 }
-                .transition(
-                    .scale(scale: 0.8, anchor: .top)
-                    .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
-                )
+                .animation(Motion.content, value: agentApproval.current != nil)
+                .transition(Motion.panel)
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
                 .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
@@ -418,8 +420,7 @@ struct ContentView: View {
     @ViewBuilder
     func MusicLiveActivity() -> some View {
         HStack {
-            Image(nsImage: musicManager.albumArt)
-                .resizable()
+            CoverImage(image: musicManager.albumArt)
                 .clipped()
                 .clipShape(
                     RoundedRectangle(
@@ -541,7 +542,7 @@ struct ContentView: View {
     }
 
     private func doOpen() {
-        withAnimation(animationSpring) {
+        withAnimation(Motion.open) {
             vm.open()
         }
     }

@@ -36,7 +36,7 @@ struct TabSelectionView: View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
-                        withAnimation(.smooth) {
+                        withAnimation(Motion.content) {
                             coordinator.currentView = tab.view
                         }
                     }
@@ -74,8 +74,10 @@ struct TabSelectionView: View {
                     .frame(width: TabButton.width)
                     .offset(x: TabButton.width * CGFloat(index), y: 27)
                     .allowsHitTesting(false)
+                    .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.15), value: hovered)
     }
 }
 

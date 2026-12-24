@@ -22,6 +22,7 @@ struct ShelfItemView: View {
     @State private var showStack = false
     @State private var cachedPreviewImage: NSImage?
     @State private var debouncedDropTarget = false
+    @State private var isInside = false
 
     private var isSelected: Bool { viewModel.isSelected }
     private var shouldHideDuringDrag: Bool { selection.isDragging && selection.isSelected(item.id) && false }
@@ -66,6 +67,7 @@ struct ShelfItemView: View {
                     .padding(.horizontal, 5)
             }
         }
+        .onHover { isInside = $0 }
         .onChange(of: viewModel.isDropTargeted) { _, targeted in
             vm.dragDetectorTargeting = targeted
             // Debounce drop target state changes
@@ -105,6 +107,8 @@ struct ShelfItemView: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .shadow(color: .black.opacity(0.15), radius: 3, x: 0, y: 2)
             .opacity(isMissing ? 0.35 : 1)
+            .scaleEffect(isInside && !Motion.isReduced ? 1.08 : 1)   // 鼠标停在这个文件上 → 图标放大一点
+            .animation(Motion.touch, value: isInside)
     }
 
     private var textView: some View {

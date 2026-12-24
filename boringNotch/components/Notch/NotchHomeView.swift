@@ -24,6 +24,20 @@ struct MusicPlayerView: View {
     }
 }
 
+/// 歌曲封面。换歌时，旧封面模糊着退掉，新封面模糊着出现。
+struct CoverImage: View {
+    let image: NSImage
+    var body: some View {
+        ZStack {
+            Image(nsImage: image)
+                .resizable()
+                .id(ObjectIdentifier(image))
+                .transition(Motion.swap)
+        }
+        .animation(Motion.content, value: ObjectIdentifier(image))
+    }
+}
+
 struct AlbumArtView: View {
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var vm: BoringViewModel
@@ -65,8 +79,9 @@ struct AlbumArtView: View {
                     appIconOverlay
                 }
             }
-            .buttonStyle(PlainButtonStyle())
+            .buttonStyle(PressStyle())
             .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
+            .animation(Motion.open, value: musicManager.isPlaying)
             
             albumArtDarkOverlay
         }
@@ -82,8 +97,7 @@ struct AlbumArtView: View {
                 
 
     private var albumArtImage: some View {
-        Image(nsImage: musicManager.albumArt)
-            .resizable()
+        CoverImage(image: musicManager.albumArt)
             .aspectRatio(1, contentMode: .fit)
             .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
             .clipped()
@@ -439,8 +453,6 @@ struct NotchHomeView: View {
                 mainContent
             }
         }
-        // simplified: use a straightforward opacity transition
-        .transition(.opacity)
     }
 
     private var shouldShowCamera: Bool {
@@ -469,8 +481,6 @@ struct NotchHomeView: View {
                     .animation(.interactiveSpring(response: 0.32, dampingFraction: 0.76, blendDuration: 0), value: shouldShowCamera)
             }
         }
-        .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .top)), removal: .opacity))
-        .blur(radius: vm.notchState == .closed ? 30 : 0)
     }
 }
 

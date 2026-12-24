@@ -22,7 +22,7 @@ struct TabButton: View {
                 .frame(width: Self.width, height: 26)
                 .contentShape(Capsule())
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(PressStyle())
         .accessibilityLabel(label)
     }
 }

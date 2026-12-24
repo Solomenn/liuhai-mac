@@ -22,16 +22,22 @@ struct ClosedNotchLyricLine: View {
         // 显示的条件：设置里两个歌词开关都打开、正在播放、查到了带时间的歌词（只有整段不带时间的歌词时不显示，因为没法知道唱到哪一句）
         if enableLyrics && showLyricsInClosedNotch && musicManager.isPlaying && !musicManager.syncedLyrics.isEmpty {
             TimelineView(.animation(minimumInterval: 0.25)) { timeline in
-                Text(musicManager.lyricLine(at: musicManager.estimatedPlaybackPosition(at: timeline.date)))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.gray)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: max(0, width - 24), height: 18)
-                    .padding(.bottom, 6)
-                    .contentTransition(.opacity)
+                let line = musicManager.lyricLine(at: musicManager.estimatedPlaybackPosition(at: timeline.date))
+                ZStack {
+                    Text(line)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.gray)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .id(line)
+                        .transition(Motion.line)   // 唱到下一句 → 新的一句从下面上来，旧的一句往上走
+                }
+                .animation(Motion.content, value: line)
+                .frame(width: max(0, width - 24), height: 18)
+                .clipped()
+                .padding(.bottom, 6)
             }
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            .transition(Motion.drop)
         }
     }
 }

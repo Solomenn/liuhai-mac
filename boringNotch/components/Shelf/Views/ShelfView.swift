@@ -71,7 +71,7 @@ struct ShelfView: View {
                     .padding()
             }
             .transaction { transaction in
-                transaction.animation = vm.animation
+                transaction.animation = Motion.content
             }
             .contentShape(Rectangle())
             .onTapGesture {
@@ -89,18 +89,22 @@ struct ShelfView: View {
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(.white, .gray)
                         .imageScale(.large)
+                        // 文件拖到上面 → 图标变大，松手就能放进来
+                        .scaleEffect(vm.dragDetectorTargeting && !Motion.isReduced ? 1.35 : 1)
                     
                     Text("Drop files here")
                         .foregroundStyle(.gray)
                         .font(.system(.title3, design: .rounded))
                         .fontWeight(.medium)
                 }
+                .transition(Motion.swap)
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: spacing) {
                         ForEach(tvm.items) { item in
                             ShelfItemView(item: item, isMissing: tvm.missingIDs.contains(item.id))
                                 .environmentObject(quickLookService)
+                                .transition(Motion.item)
                         }
                     }
                 }

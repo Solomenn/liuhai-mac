@@ -62,7 +62,8 @@ struct BoringHeader: View {
                                             .imageScale(.medium)
                                     }
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(PressStyle())
+                            .liftOnHover(1.12)
                         }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
@@ -81,7 +82,8 @@ struct BoringHeader: View {
                                             .imageScale(.medium)
                                     }
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(PressStyle())
+                            .liftOnHover(1.12)
                         }
                         if Defaults[.showBatteryIndicator] {
                             BoringBatteryView(
