@@ -25,6 +25,7 @@ start_app() { # 用简体中文界面启动，带假刘海位置
   sleep 10
 }
 
+pkill -9 -x LiuHai; pkill -x FakePlayer; pkill -x DummyStatus; sleep 1   # 上一轮留下的程序先关掉
 $B/Mouse release 0 0   # 上一轮发的快捷键可能让系统以为 ⌃ 还按着，先松开
 W=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.width')
 H=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSScreen.mainScreen.frame.size.height')
@@ -135,31 +136,7 @@ $B/Mouse click 255 374   # 左边栏的 Claude Code
 sleep 1.5
 shot 07b-settings-claude-code
 
-# 6. 标签按钮：鼠标停在 Home 上 → 截图（看右边两个标签按钮有没有被挤开）
-$B/Mouse move $CX 600; sleep 1.5
-$B/Mouse click $CX 8
-sleep 2
-$B/Mouse hover 247 15
-sleep 1
-shot 08-hover-home-tab
-
-# 7. 没有辅助功能权限时：删掉刘海的辅助功能记录 → 重启刘海 → 展开 → 截图（应该有「菜单栏」标签）→ 点它 → 截图
-#    测完再用 ci/grant.py 把权限打开，下一轮测试照常
-quit_app
-sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "DELETE FROM access WHERE service='kTCCServiceAccessibility' AND client LIKE '%liuhai%' OR client LIKE '%LiuHai%' OR client LIKE '%BoringNotchXPCHelper%';"
-sqlite3 ~/Library/Application\ Support/com.apple.TCC/TCC.db "DELETE FROM access WHERE service='kTCCServiceAccessibility' AND (client LIKE '%liuhai%' OR client LIKE '%LiuHai%' OR client LIKE '%BoringNotchXPCHelper%');" 2>&1 | head -2
-sudo killall tccd 2>/dev/null; sleep 2
-pkill -f BoringNotchXPCHelper; sleep 1
-start_app
-$B/Mouse move $CX 600; sleep 1
-$B/Mouse click $CX 8
-sleep 4
-shot 09-no-permission-open
-$B/Mouse click 347 15
-sleep 1.5
-shot 09b-no-permission-tab
-sudo python3 ci/grant.py "$PWD" > /dev/null
-sudo killall tccd 2>/dev/null
+bash ci/walk.sh   # 站在用户的位置再走一遍，只截图，不判断对错
 
 pgrep -x LiuHai >/dev/null && check still-running yes yes || check still-running no yes
 log show --last 8m --predicate 'process == "LiuHai" OR process == "BoringNotchXPCHelper"' --style compact > $S/app-log.txt 2>&1 || true
