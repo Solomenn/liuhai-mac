@@ -1,6 +1,6 @@
 #!/bin/bash
 # 录动画：每个动作录一段屏幕（shots/m-….mov），拿回去拆成一帧一帧看。单独跑：把 ci/motion.sh 写进 ci/only。
-# 传环境变量 REDUCE=1 → 先打开系统的「减弱动态效果」再录（文件名前面是 r-）
+# 仓库里有 ci/motion-reduce 文件 → 先打开系统的「减弱动态效果」再录一遍（文件名前面是 r-）
 cd "$(dirname "$0")/.."
 S=shots; B=build; APP=$B/LiuHai.app; CX=512
 PREFS=~/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
@@ -46,12 +46,11 @@ run() {
   osascript -e 'tell application "Finder" to close every window' 2>/dev/null; away
   screencapture -x $S/${P}end.png
 }
-P=m-; run
-if [ "${REDUCE:-}" = 1 ] || [ -f ci/motion-reduce ]; then
-  sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select 1" > /dev/null
-  defaults write com.apple.universalaccess reduceMotion -bool true 2>> $S/result.txt; sleep 1
-  say "reduce motion: $(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion')"
-  P=r-; run
-  defaults write com.apple.universalaccess reduceMotion -bool false 2>/dev/null
-fi
+reduce() { # reduce true/false：开、关系统的「减弱动态效果」（测试机默认是开着的）
+  defaults write com.apple.universalaccess reduceMotion -bool $1 2>> $S/result.txt; killall cfprefsd; sleep 1
+  say "reduce motion ($1): $(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion')"
+}
+reduce false; P=m-; run
+if [ -f ci/motion-reduce ]; then reduce true; P=r-; run; fi
+reduce true
 pkill -x FakePlayer; defaults write "$PREFS" hudReplacement -bool NO; stop
