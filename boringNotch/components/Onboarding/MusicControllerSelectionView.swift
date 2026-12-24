@@ -44,7 +44,9 @@ struct MusicControllerSelectionView: View {
                             controller: controller,
                             isSelected: self.selectedMediaController == controller
                         )
+                        .opacity(controller.isInstalled ? 1 : 0.5)
                         .onTapGesture {
+                            guard controller.isInstalled else { return }   // 没装的软件不能选
                             self.selectedMediaController = controller
                         }
                     }
@@ -88,9 +90,15 @@ struct ControllerOptionView: View {
                 .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(LocalizedStringKey(controller.rawValue))
-                    .font(.headline)
-                    .fontWeight(.semibold)
+                Group {
+                    if controller.isInstalled {
+                        Text(LocalizedStringKey(controller.rawValue))
+                    } else {
+                        Text("\(controller.rawValue) (not installed)")
+                    }
+                }
+                .font(.headline)
+                .fontWeight(.semibold)
 
                 Text(LocalizedStringKey(controller.description))
                     .font(.subheadline)

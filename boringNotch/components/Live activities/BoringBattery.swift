@@ -1,4 +1,10 @@
+import KeyboardShortcuts
 import SwiftUI
+
+extension KeyboardShortcuts.Name {
+    /// 电池小窗开着时按 Esc 关掉它。刘海的窗口不会变成当前窗口，收不到按键，所以小窗开着的时候才登记这个快捷键，关掉就取消，平时不占用 Esc。
+    static let closeBatteryPopover = Self("closeBatteryPopover", default: .init(.escape, modifiers: []))
+}
 import Defaults
 
 /// A view that displays the battery status with an icon and charging indicator.
@@ -185,7 +191,13 @@ struct BoringBatteryView: View {
     @State private var hideTask: Task<Void, Never>? = nil
 
     @EnvironmentObject var vm: BoringViewModel
+    @ObservedObject private var agentApproval = AgentApprovalManager.shared
 
+    /// 电池小窗什么时候关：
+    ///   再点一次电池 → 关
+    ///   鼠标离开电池、也不在小窗里，过 0.35 秒 → 关（这段时间够鼠标从电池移到小窗里）
+    ///   按 Esc → 关
+    ///   agent 新发来请求 → 关，不挡住 ✓ 按钮
     var body: some View {
         Button(action: {
             withAnimation {
@@ -209,6 +221,15 @@ struct BoringBatteryView: View {
             }
         }
         .buttonStyle(ScaleButtonStyle())
+        .onHover { hovering in
+            isHoveringButton = hovering
+            if hovering {
+                hideTask?.cancel()
+                hideTask = nil
+            } else {
+                scheduleHideIfNeeded()
+            }
+        }
         .popover(
             isPresented: $showPopupMenu,
             arrowEdge: .bottom) {
@@ -235,14 +256,31 @@ struct BoringBatteryView: View {
         }
         .onChange(of: showPopupMenu) {
             vm.isBatteryPopoverActive = showPopupMenu
+            if showPopupMenu {
+                KeyboardShortcuts.onKeyDown(for: .closeBatteryPopover) { showPopupMenu = false }
+                KeyboardShortcuts.enable(.closeBatteryPopover)
+            } else {
+                isHoveringPopover = false
+                stopListeningForEsc()
+            }
+        }
+        .onChange(of: agentApproval.queue.count) { oldCount, newCount in
+            if newCount > oldCount { showPopupMenu = false }
         }
         .onDisappear {
+            if showPopupMenu { stopListeningForEsc() }
             hideTask?.cancel()
             hideTask = nil
         }
     }
 
+    private func stopListeningForEsc() {
+        KeyboardShortcuts.disable(.closeBatteryPopover)
+        KeyboardShortcuts.removeHandler(for: .closeBatteryPopover)
+    }
+
     private func scheduleHideIfNeeded() {
+        guard showPopupMenu else { return }
         if isHoveringButton || isHoveringPopover { return }
         hideTask?.cancel()
         hideTask = Task {

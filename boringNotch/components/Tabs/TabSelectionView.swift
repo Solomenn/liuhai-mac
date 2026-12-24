@@ -22,7 +22,7 @@ struct TabSelectionView: View {
     /// 鼠标停在哪个标签按钮上；没停在任何一个上 → nil。
     @State private var hovered: NotchViews?
 
-    /// 显示哪几个标签：Home 一直有；Shelf 在设置里打开了文件架时有；「菜单栏」在 HiddenMenuBarItemsManager.showsTab 是 true 时有。
+    /// 显示哪几个标签：Home 一直有；Shelf 在设置里打开了暂存器时有；「菜单栏」在 HiddenMenuBarItemsManager.showsTab 是 true 时有。
     var tabs: [TabModel] {
         var result = [TabModel(label: String(localized: "Home"), icon: "house.fill", view: .home)]
         if Defaults[.boringShelf] { result.append(TabModel(label: String(localized: "Shelf"), icon: "tray.fill", view: .shelf)) }

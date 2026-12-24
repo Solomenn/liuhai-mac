@@ -1,6 +1,6 @@
 # 刘海（liuhai-mac）
 
-把 MacBook 的刘海变成 iPhone 灵动岛那样的一块区域。基于开源项目 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL v3）改造，原有的音乐、日历、文件架、电池、音量亮度提示等功能都保留，另外加了三个功能：
+把 MacBook 的刘海变成 iPhone 灵动岛那样的一块区域。基于开源项目 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL v3）改造，原有的音乐、日历、暂存器、电池、音量亮度提示等功能都保留，另外加了三个功能：
 
 - **被刘海挡住的菜单栏图标**：菜单栏右边图标太多时，被挤到刘海后面的图标会出现在刘海展开后的「菜单栏」标签里，每个图标下面写着它是什么，点一下就打开它的菜单。
 - **收起的刘海下面显示歌词**：放歌时，收起的刘海下面显示一行正在唱的歌词。

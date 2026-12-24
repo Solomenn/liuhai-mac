@@ -162,7 +162,9 @@ class SpotifyController: MediaControllerProtocol {
     
 // MARK: - Private Methods
     
+    // 没装 Spotify 时不运行 AppleScript：系统会弹出“Spotify 在哪里？”让用户自己找
     private func executeCommand(_ command: String) async {
+        guard MediaControllerType.spotify.isInstalled else { return }
         let script = "tell application \"Spotify\" to \(command)"
         try? await AppleScriptHelper.executeVoid(script)
     }
@@ -174,6 +176,7 @@ class SpotifyController: MediaControllerProtocol {
     }
     
     private func fetchPlaybackInfoAsync() async throws -> NSAppleEventDescriptor? {
+        guard MediaControllerType.spotify.isInstalled else { return nil }
         let script = """
         tell application "Spotify"
             set isRunning to true

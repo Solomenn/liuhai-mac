@@ -658,6 +658,16 @@ class MusicManager: ObservableObject {
             }
         }
     }
+    /// 没有歌可显示时，刘海里写的那句话：
+    ///   设置里选的音乐来源没有安装 → “没有安装 Spotify”
+    ///   其他 → “没有在放歌”
+    var nothingPlayingText: String {
+        let source = Defaults[.mediaController]
+        return source.isInstalled
+            ? String(localized: "Nothing is playing")
+            : String(localized: "\(source.rawValue) is not installed")
+    }
+
     func openMusicApp() {
         guard let bundleID = bundleIdentifier else {
             print("Error: appBundleIdentifier is nil")

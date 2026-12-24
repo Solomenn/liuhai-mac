@@ -22,6 +22,18 @@ class BatteryStatusViewModel: ObservableObject {
     @Published private(set) var timeToFullCharge: Int = 0
     @Published private(set) var statusText: String = ""
 
+    /// 这台 Mac 有没有自带的电池。没有（Mac mini、iMac、Mac Studio）→ 刘海里不显示电池，也不弹充电提示。
+    /// 测试用：启动时带环境变量 LIUHAI_FAKE_BATTERY → 当成有电池（测试机没有电池）
+    let hasBattery: Bool = {
+        if ProcessInfo.processInfo.environment["LIUHAI_FAKE_BATTERY"] != nil { return true }
+        guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] else { return false }
+        return sources.contains { source in
+            let info = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue() as? [String: Any]
+            return info?[kIOPSTypeKey] as? String == kIOPSInternalBatteryType
+        }
+    }()
+
     private let managerBattery = BatteryActivityManager.shared
     private var managerBatteryId: Int?
 
@@ -121,6 +133,7 @@ class BatteryStatusViewModel: ObservableObject {
     /// Notifies important changes in the battery status with an optional delay
     /// - Parameter delay: The delay before notifying the change, default is 0.0
     private func notifyImportanChangeStatus(delay: Double = 0.0) {
+        guard hasBattery else { return }
         Task {
             try? await Task.sleep(for: .seconds(delay))
             self.coordinator.toggleExpandingView(status: true, type: .battery)

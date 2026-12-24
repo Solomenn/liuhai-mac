@@ -9,6 +9,8 @@ import SwiftUI
 
 struct HoverButton: View {
     var icon: String
+    /// 旁白（VoiceOver）念的名字
+    var label: LocalizedStringKey
     var iconColor: Color = .primary
     var scale: Image.Scale = .medium
     var action: () -> Void
@@ -37,6 +39,7 @@ struct HoverButton: View {
                 }
         }
         .buttonStyle(PressStyle())
+        .accessibilityLabel(Text(label))
         .onHover { hovering in
             withAnimation(Motion.touch) {
                 isHovering = hovering

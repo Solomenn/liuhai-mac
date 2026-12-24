@@ -67,6 +67,7 @@ struct AlbumArtView: View {
             .rotationEffect(.degrees(92))
             .blur(radius: 40)
             .opacity(musicManager.isPlaying ? 0.5 : 0)
+            .accessibilityHidden(true)   // 封面后面的光，只是装饰，旁白不念
     }
 
     private var albumArtButton: some View {
@@ -80,6 +81,7 @@ struct AlbumArtView: View {
                 }
             }
             .buttonStyle(PressStyle())
+            .accessibilityLabel(Text("Open music app"))
             .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
             .animation(Motion.open, value: musicManager.isPlaying)
             
@@ -146,7 +148,7 @@ struct MusicControlsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if musicManager.songTitle.isEmpty {
                     // 没有任何播放器把歌报给系统：写一句话，不显示空的歌名和 0:00 的进度条
-                    Text("Nothing is playing")
+                    Text(verbatim: musicManager.nothingPlayingText)
                         .font(.headline)
                         .foregroundStyle(.gray)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -263,23 +265,23 @@ struct MusicControlsView: View {
     private func slotView(for slot: MusicControlButton) -> some View {
         switch slot {
         case .shuffle:
-            HoverButton(icon: "shuffle", iconColor: musicManager.isShuffled ? .red : .primary, scale: .medium) {
+            HoverButton(icon: "shuffle", label: "Shuffle", iconColor: musicManager.isShuffled ? .red : .primary, scale: .medium) {
                 MusicManager.shared.toggleShuffle()
             }
         case .previous:
-            HoverButton(icon: "backward.fill", scale: .medium) {
+            HoverButton(icon: "backward.fill", label: "Previous", scale: .medium) {
                 MusicManager.shared.previousTrack()
             }
         case .playPause:
-            HoverButton(icon: musicManager.isPlaying ? "pause.fill" : "play.fill", scale: .large) {
+            HoverButton(icon: musicManager.isPlaying ? "pause.fill" : "play.fill", label: musicManager.isPlaying ? "Pause" : "Play", scale: .large) {
                 MusicManager.shared.togglePlay()
             }
         case .next:
-            HoverButton(icon: "forward.fill", scale: .medium) {
+            HoverButton(icon: "forward.fill", label: "Next", scale: .medium) {
                 MusicManager.shared.nextTrack()
             }
         case .repeatMode:
-            HoverButton(icon: repeatIcon, iconColor: repeatIconColor, scale: .medium) {
+            HoverButton(icon: repeatIcon, label: "Repeat", iconColor: repeatIconColor, scale: .medium) {
                 MusicManager.shared.toggleRepeat()
             }
         case .volume:
@@ -287,11 +289,11 @@ struct MusicControlsView: View {
         case .favorite:
             FavoriteControlButton()
         case .goBackward:
-            HoverButton(icon: "gobackward.15", scale: .medium) {
+            HoverButton(icon: "gobackward.15", label: "Backward 15s", scale: .medium) {
                 MusicManager.shared.skip(seconds: -15)
             }
         case .goForward:
-            HoverButton(icon: "goforward.15", scale: .medium) {
+            HoverButton(icon: "goforward.15", label: "Forward 15s", scale: .medium) {
                 MusicManager.shared.skip(seconds: 15)
             }
         case .none:
@@ -324,7 +326,7 @@ struct FavoriteControlButton: View {
     @ObservedObject var musicManager = MusicManager.shared
 
     var body: some View {
-        HoverButton(icon: iconName, iconColor: iconColor, scale: .medium) {
+        HoverButton(icon: iconName, label: "Favorite", iconColor: iconColor, scale: .medium) {
             MusicManager.shared.toggleFavoriteTrack()
         }
         .disabled(!musicManager.canFavoriteTrack)
@@ -371,6 +373,7 @@ struct VolumeControlView: View {
                     .foregroundColor(musicManager.volumeControlSupported ? .white : .gray)
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityLabel(Text("Volume"))
             .disabled(!musicManager.volumeControlSupported)
             .frame(width: 24)
 
@@ -379,6 +382,8 @@ struct VolumeControlView: View {
                     value: $volumeSliderValue,
                     range: 0.0...1.0,
                     color: .white,
+                    label: "Volume",
+                    valueText: "\(Int(volumeSliderValue * 100))%",
                     dragging: $dragging,
                     lastDragged: .constant(Date.distantPast),
                     onValueChange: { newValue in
@@ -506,6 +511,8 @@ struct MusicSliderView: View {
                 color: Defaults[.sliderColor] == SliderColorEnum.albumArt
                     ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.8)
                     : Defaults[.sliderColor] == SliderColorEnum.accent ? .effectiveAccent : .white,
+                label: "Playback position",
+                valueText: timeString(from: sliderValue),
                 dragging: $dragging,
                 lastDragged: $lastDragged,
                 onValueChange: onValueChange
@@ -548,6 +555,9 @@ struct CustomSlider: View {
     @Binding var value: Double
     var range: ClosedRange<Double>
     var color: Color = .white
+    /// 旁白念的名字和现在的值（例如 播放进度、1:05）
+    var label: LocalizedStringKey
+    var valueText: String
     @Binding var dragging: Bool
     @Binding var lastDragged: Date
     var onValueChange: ((Double) -> Void)?
@@ -591,6 +601,18 @@ struct CustomSlider: View {
                     }
             )
             .animation(.spring(response: 0.35, dampingFraction: 0.7), value: dragging)
+        }
+        // 上面是自己画的，旁白不认识 → 告诉旁白这是一个系统滑块，可以调大调小
+        .accessibilityRepresentation {
+            Slider(
+                value: Binding(get: { value }, set: { newValue in
+                    value = newValue
+                    onValueChange?(newValue)
+                    lastDragged = Date()
+                }),
+                in: range.lowerBound...max(range.upperBound, range.lowerBound + 0.01)
+            ) { Text(label) }
+            .accessibilityValue(Text(verbatim: valueText))
         }
     }
 }

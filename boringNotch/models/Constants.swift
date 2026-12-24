@@ -49,6 +49,22 @@ enum MediaControllerType: String, CaseIterable, Identifiable, Defaults.Serializa
     case youtubeMusic = "YouTube Music"
     
     var id: String { self.rawValue }
+
+    /// 这个来源要连哪个软件。正在播放（nowPlaying）直接问系统，不连某一个软件 → nil
+    var bundleIdentifier: String? {
+        switch self {
+        case .nowPlaying: nil
+        case .appleMusic: "com.apple.Music"
+        case .spotify: "com.spotify.client"
+        case .youtubeMusic: YouTubeMusicConfiguration.default.bundleIdentifier
+        }
+    }
+
+    /// 要连的软件装了没有。不用连软件的来源 → true
+    var isInstalled: Bool {
+        guard let bundleIdentifier else { return true }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil
+    }
 }
 
 // Sneak peek styles for selection in settings

@@ -68,6 +68,13 @@ struct ShelfItemView: View {
             }
         }
         .onHover { isInside = $0 }
+        // 旁白把一个文件当成一个按钮：念文件名（原文件找不到了再加一句），按下 → 选中，另外还有「打开」「移除」两个动作
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isMissing ? Text(verbatim: item.displayName) + Text(verbatim: "，") + Text("Original file not found") : Text(verbatim: item.displayName))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { selection.selectSingle(item) }
+        .accessibilityAction(named: Text("Open")) { ShelfActionService.open(item) }
+        .accessibilityAction(named: Text("Remove")) { ShelfActionService.remove(item) }
         .onChange(of: viewModel.isDropTargeted) { _, targeted in
             vm.dragDetectorTargeting = targeted
             // Debounce drop target state changes

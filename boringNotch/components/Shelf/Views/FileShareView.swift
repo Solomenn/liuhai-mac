@@ -37,6 +37,11 @@ struct FileShareView: View {
                     await handleClick()
                 }
             }
+            // 旁白把整块当成一个按钮，念分享方式的名字（例如 AirDrop）
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: selectedProvider.id))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { Task { await handleClick() } }
     }
 
     private var dropArea: some View {

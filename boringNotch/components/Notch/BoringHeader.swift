@@ -18,7 +18,7 @@ struct BoringHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                // 显示标签按钮的条件：文件架打开了并且（文件架里有东西或设置成一直显示标签），或者要显示「菜单栏」标签（见 HiddenMenuBarItemsManager.showsTab）
+                // 显示标签按钮的条件：暂存器打开了并且（暂存器里有东西或设置成一直显示标签），或者要显示「菜单栏」标签（见 HiddenMenuBarItemsManager.showsTab）
                 // agent 面板显示着时不显示标签按钮：这时点标签按钮，下面的内容不会变
                 if agentApproval.current != nil {
                     EmptyView()
@@ -57,6 +57,7 @@ struct BoringHeader: View {
                                     .frame(width: 30, height: 30)
                                     .overlay {
                                         Image(systemName: "web.camera")
+                                            .accessibilityLabel(Text("Mirror"))
                                             .foregroundColor(.white)
                                             .padding()
                                             .imageScale(.medium)
@@ -85,7 +86,7 @@ struct BoringHeader: View {
                             .buttonStyle(PressStyle())
                             .liftOnHover(1.12)
                         }
-                        if Defaults[.showBatteryIndicator] {
+                        if Defaults[.showBatteryIndicator] && batteryModel.hasBattery {
                             BoringBatteryView(
                                 batteryWidth: 30,
                                 isCharging: batteryModel.isCharging,

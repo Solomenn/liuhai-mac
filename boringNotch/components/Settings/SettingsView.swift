@@ -609,7 +609,16 @@ struct Media: View {
             Section {
                 Picker("Music Source", selection: $mediaController) {
                     ForEach(availableMediaControllers) { controller in
-                        Text(LocalizedStringKey(controller.rawValue)).tag(controller)
+                        // 没装的软件：写上“没有安装”，不能选
+                        Group {
+                            if controller.isInstalled {
+                                Text(LocalizedStringKey(controller.rawValue))
+                            } else {
+                                Text("\(controller.rawValue) (not installed)")
+                            }
+                        }
+                        .tag(controller)
+                        .selectionDisabled(!controller.isInstalled)
                     }
                 }
                 .onChange(of: mediaController) { _, _ in
