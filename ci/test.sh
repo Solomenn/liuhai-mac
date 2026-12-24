@@ -8,6 +8,7 @@
 # 屏幕是 1024x768，下面点的位置都是照这个大小的截图量出来的。
 set -x
 cd "$(dirname "$0")/.."
+export LIUHAI_FAKE_BATTERY=1   # 测试机没有电池，当成有：截图里点的位置是照有电池时量的
 S=shots
 B=build
 APP=$B/LiuHai.app

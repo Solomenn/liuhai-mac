@@ -2,6 +2,7 @@
 # 由 ci/test.sh 最后调用：站在用户的位置把刘海走一遍，每一步截图（shots/2x-…png），给操作逻辑检查用；能自动判断的写进 shots/result.txt。
 # 屏幕是 1024x768，点的位置照截图量出来。
 cd "$(dirname "$0")/.."
+export LIUHAI_FAKE_BATTERY=1   # 测试机没有电池，当成有：截图里点的位置是照有电池时量的
 S=shots; B=build; APP=$B/LiuHai.app; CX=512
 PREFS=~/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
 FAKE_X=$(awk '/fake notch right x/ { print $NF }' $S/result.txt)

@@ -1,6 +1,7 @@
 #!/bin/bash
 # 由 ci/walk.sh 最后调用：走 ci/walk.sh 没走到的地方（暂存器、日历、镜子、设置其余几页、引导页后半段、⌃⌥I），只截图（shots/3x-…png）。
 cd "$(dirname "$0")/.."
+export LIUHAI_FAKE_BATTERY=1   # 测试机没有电池，当成有：截图里点的位置是照有电池时量的
 S=shots; B=build; APP=$B/LiuHai.app; CX=512
 PREFS=~/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
 FAKE_X=$(awk '/fake notch right x/ { print $NF }' $S/result.txt)

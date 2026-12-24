@@ -15,10 +15,10 @@ for n in 1 2 3; do $B/Mouse click 453 280; sleep 0.6; $B/Mouse click $CX 316; sl
 defaults write "$PREFS" firstLaunch -bool NO; defaults write "$PREFS" openShelfByDefault -bool NO; defaults write "$PREFS" boringShelf -bool YES; defaults write "$PREFS" showMirror -bool NO; defaults write "$PREFS" showCalendar -bool NO; defaults write "$PREFS" openNotchOnHover -bool YES
 $B/FakePlayer "$PWD/$B/tone.wav" > $S/fakeplayer.txt 2>&1 & sleep 3; stop; export LIUHAI_FAKE_BATTERY=1; start; away
 
+# 3. 没有电池
+stop; unset LIUHAI_FAKE_BATTERY; start; away; $B/Mouse click $CX 8; sleep 2; shot 83-no-battery; $B/Mouse click 786 15; sleep 3; away; shot 83b-gear-opens-settings; export LIUHAI_FAKE_BATTERY=1
+
 # 4. 没装的 Spotify
 stop; defaults write "$PREFS" mediaController -string "Spotify"; start; away; $B/Mouse chord 4 0 0; sleep 1; shot 84-hotkey; sleep 2; $B/Mouse click $CX 8; sleep 2; shot 84b-open; $B/Mouse click 582 154; sleep 2; $B/Mouse click 298 110; sleep 2; shot 84c-play-clicked
-$B/Mouse click 786 15; sleep 3; away; $B/Mouse click 188 180; sleep 1.5; shot 84d-media-settings; $B/Mouse click 780 118; sleep 1.5; shot 84e-source-menu; $B/Mouse key 53 0 0
-stop; defaults write "$PREFS" firstLaunch -bool YES; defaults delete "$PREFS" mediaController; start; shot 85-onboarding
-$B/Mouse click $CX 460; sleep 2; shot 85b; $B/Mouse click 482 527; sleep 2; shot 85c-source; $B/Mouse click $CX 400; sleep 1; shot 85d-click-spotify
-stop; defaults write "$PREFS" firstLaunch -bool NO; pkill -x FakePlayer
-defaults write com.apple.universalaccess reduceMotion -bool true
+$B/Mouse click 724 15; sleep 3; away; $B/Mouse click 188 180; sleep 1.5; shot 84d-media-settings; $B/Mouse click 780 118; sleep 1.5; shot 84e-source-menu; $B/Mouse key 53 0 0
+defaults delete "$PREFS" mediaController

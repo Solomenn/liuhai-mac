@@ -1,6 +1,7 @@
 #!/bin/bash
 # 走安装脚本、重复打开、暂存器里的操作、媒体键、拖文件时有 agent 请求。单独跑：把 ci/walk3.sh 写进 ci/only。只截图（shots/4x-…png）。
 cd "$(dirname "$0")/.."
+export LIUHAI_FAKE_BATTERY=1   # 测试机没有电池，当成有：截图里点的位置是照有电池时量的
 S=shots; B=build; CX=512
 PREFS=~/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
 shot() { screencapture -x "$S/$1.png"; }

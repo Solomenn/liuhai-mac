@@ -2,6 +2,7 @@
 # 录动画：每个动作录一段屏幕（shots/m-….mov），拿回去拆成一帧一帧看。单独跑：把 ci/motion.sh 写进 ci/only。
 # 仓库里有 ci/motion-reduce 文件 → 先打开系统的「减弱动态效果」再录一遍（文件名前面是 r-）
 cd "$(dirname "$0")/.."
+export LIUHAI_FAKE_BATTERY=1   # 测试机没有电池，当成有：截图里点的位置是照有电池时量的
 S=shots; B=build; APP=$B/LiuHai.app; CX=512
 PREFS=~/Library/Containers/com.solomenn.liuhai/Data/Library/Preferences/com.solomenn.liuhai.plist
 say() { echo "$*" >> $S/result.txt; }
