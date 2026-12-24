@@ -51,6 +51,7 @@ final class AgentApprovalManager: ObservableObject {
     private func start() {
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .loopback   // 只在本机回环网卡上等连接，别的电脑连不进来
+        parameters.allowLocalEndpointReuse = true       // 刘海刚退出又马上打开时，端口还没完全放开也能用
         do {
             let listener = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: Self.port)!)
             listener.newConnectionHandler = { connection in
