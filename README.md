@@ -2,7 +2,7 @@
 
 把 MacBook 的刘海变成 iPhone 灵动岛那样的一块区域。基于开源项目 [Boring Notch](https://github.com/TheBoredTeam/boring.notch)（GPL v3）改造，原有的音乐、日历、文件架、电池、音量亮度提示等功能都保留，另外加了三个功能：
 
-- **被刘海挡住的菜单栏图标**：菜单栏右边图标太多时，被挤到刘海后面的图标会出现在刘海展开后的「菜单栏」标签里，点一下就打开它的菜单。
+- **被刘海挡住的菜单栏图标**：菜单栏右边图标太多时，被挤到刘海后面的图标会出现在刘海展开后的「菜单栏」标签里，每个图标下面写着它是什么，点一下就打开它的菜单。
 - **收起的刘海下面显示歌词**：放歌时，收起的刘海下面显示一行正在唱的歌词。
 - **Claude Code 要你同意时，刘海弹出来问**：Claude Code 要运行命令或改文件、需要你同意时，刘海展开显示要做的事，点 ✓ 允许、点 ✗ 拒绝。
 
@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/Solomenn/liuhai-mac/main/install.sh
 curl -fsSL https://raw.githubusercontent.com/Solomenn/liuhai-mac/main/scripts/install-claude-code-hook.sh | bash
 ```
 
-这条命令往 `~/.claude/settings.json` 里加一个 PermissionRequest 钩子。刘海没在运行、或者 60 秒内没点，Claude Code 照常在终端里问你。想去掉：在命令最后加 `-s -- --remove`。
+这条命令往 `~/.claude/settings.json` 里加一个 PermissionRequest 钩子（刘海的「设置 → Claude Code」里也能一键复制这条命令）。刘海展开后，点 ✓ 或按 ⌃⌥↩ 允许，点 ✗ 或按 ⌃⌥⎋ 拒绝，快捷键可以在同一页里改；点右上角的 ⌃ 可以先收起，刘海下面留一个橙色终端图标，鼠标移上去就重新展开。刘海没在运行、或者 60 秒内没回答，Claude Code 照常在终端里问你。想去掉：在命令最后加 `-s -- --remove`。
 
 ## 许可证
 
