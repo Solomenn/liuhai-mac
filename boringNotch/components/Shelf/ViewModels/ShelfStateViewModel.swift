@@ -86,6 +86,9 @@ final class ShelfStateViewModel: ObservableObject {
                 self?.add(dropped)
                 self?.isLoading = false
             }
+            // 新文件排在最右边，一排放不下时看不见 → 滚到它那里
+            try? await Task.sleep(for: .milliseconds(100))
+            await MainActor.run { ShelfSelectionModel.shared.scrollTarget = dropped.last?.id }
         }
     }
 
