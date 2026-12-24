@@ -43,16 +43,19 @@ enum Main {
         if playing { elapsed += Date().timeIntervalSince(since) }
         since = Date()
         playing = now
+        print(now ? "收到：播放" : "收到：暂停")
         if now { player?.play() } else { player?.pause() }
         report()
     }
 
     static func change(to i: Int) {
+        print("收到：换歌")
         index = (i + songs.count) % songs.count
         elapsed = 30; since = Date(); report()
     }
 
     static func main() {
+        setbuf(stdout, nil)   // 收到什么马上写进文件
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         let wav = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -66,6 +69,10 @@ enum Main {
         center.togglePlayPauseCommand.addTarget { _ in set(playing: !playing); return .success }
         center.nextTrackCommand.addTarget { _ in change(to: index + 1); return .success }
         center.previousTrackCommand.addTarget { _ in change(to: index - 1); return .success }
+        center.changePlaybackPositionCommand.addTarget { event in
+            elapsed = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime ?? elapsed; since = Date()
+            print("收到：跳到第 \(Int(elapsed)) 秒"); report(); return .success
+        }
         report()
         print("FakePlayer 在放：晴天 - 周杰伦，音频 \(player != nil ? "开了" : "没开")")
         app.run()

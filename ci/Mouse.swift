@@ -1,5 +1,5 @@
 // 测试用：模拟鼠标
-// 用法：Mouse media 键的编号 0（按媒体键）/ release 0 0（松开所有修饰键）/ down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
+// 用法：Mouse ax 进程编号 0（列出旁白能读到的按钮）/ media 键的编号 0（按媒体键）/ release 0 0（松开所有修饰键）/ down x y / move x y / up x y / click x y / hover x y / dclick x y / rclick x y / mclick x y / scroll x y 行数 / key 键码 0 0 / ctrl 键码 0 0（按住 ⌃ 再按这个键）/ chord 键码 0 0（按住 ⌃⌥ 再按这个键）/ cmd 键码 0 0（按住 ⌘ 再按这个键）/ cmdshift 键码 0 0（按住 ⌘⇧ 再按这个键）
 // （x、y 以主屏幕左上角为原点；scroll 的行数为负是往下滚）
 import AppKit
 import Foundation
@@ -99,6 +99,21 @@ enum Main {
                     .cgEvent?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
+        case "ax":   // 列出进程 a[2] 的窗口里旁白能读到的按钮：角色 | 名字 | 位置
+            func attr(_ e: AXUIElement, _ n: String) -> CFTypeRef? { var v: CFTypeRef?; AXUIElementCopyAttributeValue(e, n as CFString, &v); return v }
+            func walk(_ e: AXUIElement, _ depth: Int) {
+                let role = attr(e, "AXRole") as? String ?? "?"
+                if ["AXButton", "AXMenuButton", "AXSlider", "AXImage", "AXStaticText", "AXCheckBox"].contains(role) {
+                    var pos = CGPoint.zero, size = CGSize.zero
+                    if let v = attr(e, "AXPosition") { AXValueGetValue(v as! AXValue, .cgPoint, &pos) }
+                    if let v = attr(e, "AXSize") { AXValueGetValue(v as! AXValue, .cgSize, &size) }
+                    let name = ["AXTitle", "AXDescription", "AXHelp"].compactMap { attr(e, $0) as? String }.filter { !$0.isEmpty }.joined(separator: " / ")
+                    let value = (attr(e, "AXValue") as? String) ?? ""
+                    print("\(role) | \(name) | \(value) | \(Int(pos.x)),\(Int(pos.y)) \(Int(size.width))x\(Int(size.height))")
+                }
+                if depth < 40 { for c in attr(e, "AXChildren") as? [AXUIElement] ?? [] { walk(c, depth + 1) } }
+            }
+            for w in attr(AXUIElementCreateApplication(pid_t(a[2])!), "AXWindows") as? [AXUIElement] ?? [] { print("== 窗口"); walk(w, 0) }
         case "release":  // 松开所有修饰键
             releaseModifiers()
         default:
