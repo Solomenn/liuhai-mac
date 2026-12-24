@@ -347,6 +347,11 @@ struct ContentView: View {
                               }
                           }
                       }
+                      // agent 在等你回答、刘海是收起的 → 刘海下面显示橙色终端图标（liuhai/AgentApproval.swift）
+                      if vm.notchState == .closed {
+                          AgentPendingMarker()
+                              .frame(width: max(0, computedChinWidth - 24))
+                      }
                   }
               }
               .conditionalModifier((coordinator.sneakPeek.show && (coordinator.sneakPeek.type == .music) && vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard) || (coordinator.sneakPeek.show && (coordinator.sneakPeek.type != .music) && (vm.notchState == .closed))) { view in

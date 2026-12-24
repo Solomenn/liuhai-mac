@@ -54,6 +54,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Shortcuts") {
                     Label("Shortcuts", systemImage: "keyboard")
                 }
+                NavigationLink(value: "Claude Code") {
+                    Label("Claude Code", systemImage: "terminal")
+                }
                 // NavigationLink(value: "Extensions") {
                 //     Label("Extensions", systemImage: "puzzlepiece.extension")
                 // }
@@ -87,6 +90,8 @@ struct SettingsView: View {
                     Shelf()
                 case "Shortcuts":
                     Shortcuts()
+                case "Claude Code":
+                    ClaudeCodeSettings()   // liuhai/ClaudeCodeSettings.swift
                 case "Extensions":
                     GeneralSettings()
                 case "Advanced":
@@ -685,10 +690,12 @@ struct Media: View {
                         customBadge(text: "Beta")
                     }
                 }
+                // 缩进放在上面那个歌词开关下面：上面那个关着时这个是灰的，一眼看出它跟着上面那个开关
                 Defaults.Toggle(key: .showLyricsInClosedNotch) {
-                    Text("收起的刘海下面也显示歌词")
+                    Text("Also show lyrics under the closed notch")
                 }
                 .disabled(!enableLyrics)
+                .padding(.leading, 20)
             } header: {
                 Text("Media controls")
             }  footer: {
@@ -869,8 +876,6 @@ struct About: View {
                     Text("Version info")
                 }
 
-                UpdaterSettingsView(updater: updaterController.updater)
-
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
                     Button {
@@ -907,7 +912,7 @@ struct About: View {
             //                openWindow(id: "onboarding")
             //            }
             //            .controlSize(.extraLarge)
-            CheckForUpdatesView(updater: updaterController.updater)
+            // 刘海不走 Sparkle 自动更新（更新用 README 里的 install.sh），所以这里没有“检查更新”和更新设置
         }
         .navigationTitle("About")
     }

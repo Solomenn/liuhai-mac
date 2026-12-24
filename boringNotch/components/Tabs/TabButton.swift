@@ -20,6 +20,7 @@ struct TabButton: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())
+        .help(label)   // 鼠标停在标签按钮上，显示标签的名字
     }
 }
 

@@ -6,7 +6,7 @@
 //  按时间顺序：
 //    1. HiddenMenuBarItemsManager 每 3 秒让 XPC 助手读一次所有程序的菜单栏图标和位置（助手不在沙盒里，见 BoringNotchXPCHelper/MenuBarItemsReader.swift）
 //    2. isHidden 按位置挑出被刘海挡住的图标，放进 items
-//    3. items 不是空的 → BoringHeader 显示标签按钮，里面多一个「菜单栏」标签
+//    3. showsTab 是 true（有被挡住的图标、或者没有辅助功能权限、或者你正在看这个标签）→ BoringHeader 显示标签按钮，里面多一个「菜单栏」标签
 //    4. 用户点「菜单栏」标签里的一个图标 → 刘海收起 → 0.35 秒后助手按下这个图标 → 它的菜单弹出来
 //
 
@@ -38,6 +38,15 @@ final class HiddenMenuBarItemsManager: ObservableObject {
     @Published private(set) var items: [MenuBarItemInfo] = []
     /// 助手有没有辅助功能权限。最近一次读图标时助手交回 nil → false。
     @Published private(set) var authorized = true
+
+    /// 要不要显示「菜单栏」标签（currentView 是刘海现在显示的标签）：
+    ///   有被刘海挡住的图标 → 显示
+    ///   没有辅助功能权限 → 显示（标签里是打开权限的按钮，不然你不知道这个功能为什么没用）
+    ///   正在看这个标签 → 显示（图标刚好全没了时，标签按钮不会在你眼前消失）
+    ///   其他 → 不显示
+    func showsTab(currentView: NotchViews) -> Bool {
+        !items.isEmpty || !authorized || currentView == .menuBar
+    }
 
     private var timer: Timer?
     private var reading = false
@@ -102,12 +111,25 @@ final class HiddenMenuBarItemsManager: ObservableObject {
 
     /// 鼠标停在图标上时显示的文字：「程序名：说明文字」，没有说明文字 → 只显示程序名。
     static func tooltip(for item: MenuBarItemInfo) -> String {
-        let name = NSRunningApplication(processIdentifier: item.pid)?.localizedName ?? item.bundle
+        let name = appName(for: item)
         return item.label.isEmpty ? name : "\(name)：\(item.label)"
+    }
+
+    /// 图标下面那行小字：有说明文字（例如 Control Center 的 Wi-Fi、电池）→ 说明文字；没有 → 程序名。
+    /// 同一个程序的好几个图标、Control Center 管的所有系统图标，程序图标都一样，靠这行小字分开。
+    static func caption(for item: MenuBarItemInfo) -> String {
+        item.label.isEmpty ? appName(for: item) : item.label
+    }
+
+    private static func appName(for item: MenuBarItemInfo) -> String {
+        NSRunningApplication(processIdentifier: item.pid)?.localizedName ?? item.bundle
     }
 }
 
-/// 刘海展开后「菜单栏」标签页的内容：被刘海挡住的图标排成几行，每个图标是它所属程序的程序图标。
+/// 刘海展开后「菜单栏」标签页的内容：
+///   没有辅助功能权限 → 一句说明和一个打开权限的按钮
+///   没有被挡住的图标 → 对勾图标和一句说明
+///   其他 → 被挡住的图标排成几行，每格上面是所属程序的程序图标，下面一行小字是图标的说明文字（没有说明文字就是程序名）
 struct HiddenMenuBarItemsView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var manager = HiddenMenuBarItemsManager.shared
@@ -115,27 +137,42 @@ struct HiddenMenuBarItemsView: View {
     var body: some View {
         Group {
             if !manager.authorized {
-                Button {
-                    XPCHelperClient.shared.requestAccessibilityAuthorization()
-                } label: {
-                    Label("打开辅助功能权限", systemImage: "lock.open")
+                VStack(spacing: 10) {
+                    Text("LiuHai needs Accessibility access to read menu bar icons hidden by the notch.")
+                        .foregroundStyle(.gray)
+                    Button {
+                        XPCHelperClient.shared.requestAccessibilityAuthorization()
+                    } label: {
+                        Label("Open Accessibility Settings", systemImage: "lock.open")
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
             } else if manager.items.isEmpty {
-                Image(systemName: "checkmark.circle")
-                    .font(.largeTitle)
-                    .foregroundStyle(.gray)
-                    .help("没有被刘海挡住的图标")
+                VStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle")
+                        .font(.largeTitle)
+                    Text("No menu bar icons are hidden by the notch")
+                }
+                .foregroundStyle(.gray)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 6)], spacing: 8) {
                         ForEach(manager.items) { item in
                             Button {
                                 manager.open(item, closing: vm)
                             } label: {
-                                Image(nsImage: HiddenMenuBarItemsManager.appIcon(for: item))
-                                    .resizable()
-                                    .frame(width: 36, height: 36)
+                                VStack(spacing: 3) {
+                                    Image(nsImage: HiddenMenuBarItemsManager.appIcon(for: item))
+                                        .resizable()
+                                        .frame(width: 32, height: 32)
+                                    Text(HiddenMenuBarItemsManager.caption(for: item))
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.gray)
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                }
+                                .frame(width: 68)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .help(HiddenMenuBarItemsManager.tooltip(for: item))

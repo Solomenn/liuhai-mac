@@ -17,8 +17,8 @@ struct BoringHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                // 显示标签按钮的条件：文件架打开了并且（文件架里有东西或设置成一直显示标签），或者有被刘海挡住的菜单栏图标
-                if ((!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf]) || !hiddenMenuBar.items.isEmpty {
+                // 显示标签按钮的条件：文件架打开了并且（文件架里有东西或设置成一直显示标签），或者要显示「菜单栏」标签（见 HiddenMenuBarItemsManager.showsTab）
+                if ((!tvm.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf]) || hiddenMenuBar.showsTab(currentView: coordinator.currentView) {
                     TabSelectionView()
                 } else if vm.notchState == .open {
                     EmptyView()

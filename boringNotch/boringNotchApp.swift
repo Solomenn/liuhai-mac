@@ -29,7 +29,7 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("刘海", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+        MenuBarExtra("LiuHai", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
             Button("Settings") {
                 DispatchQueue.main.async {
                     SettingsWindowController.shared.showWindow()
@@ -38,7 +38,7 @@ struct DynamicNotchApp: App {
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             // 刘海不走 Sparkle 自动更新（更新用 README 里的 install.sh），所以这里没有“检查更新”
             Divider()
-            Button("重新启动刘海") {
+            Button("Restart LiuHai") {
                 ApplicationRelauncher.restart()
             }
             Button("Quit", role: .destructive) {

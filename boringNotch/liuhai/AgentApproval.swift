@@ -8,15 +8,24 @@
 //    2. Claude Code 要弹出“是否允许”时，先运行 PermissionRequest 钩子（scripts/install-claude-code-hook.sh 把它写进 ~/.claude/settings.json）：
 //       钩子用 curl 把 Claude Code 交给它的 JSON（里面有 tool_name、tool_input、cwd）原样 POST 到这个端口
 //    3. AgentApprovalManager 把这次请求排进 queue → ContentView 看到 queue 不是空的，展开刘海，显示 AgentApprovalView
-//    4. 你点 ✓ 或 ✗ → 回给 curl 一段 JSON → curl 把它打印出来 → Claude Code 读到“允许”或“拒绝”
-//       60 秒内没点 → 回给 curl 一个空的 {} → Claude Code 当作钩子没有决定，照常在终端里问你
+//    4. 你点 ✓ 或 ✗（或者按快捷键：默认 ⌃⌥↩ 允许、⌃⌥⎋ 拒绝）→ 回给 curl 一段 JSON → curl 把它打印出来 → Claude Code 读到“允许”或“拒绝”
+//       60 秒内没回答 → 回给 curl 一个空的 {} → Claude Code 当作钩子没有决定，照常在终端里问你
+//    回答之前可以点 ⌃ 形状的按钮先把刘海收起：请求还在，收起的刘海下面有一个橙色的终端图标，鼠标移上去或点刘海就重新展开
 //    刘海没在运行时 curl 连不上、什么都不打印，Claude Code 也照常在终端里问你。
 //
 
 import Combine
 import Foundation
+import KeyboardShortcuts
 import Network
 import SwiftUI
+
+extension KeyboardShortcuts.Name {
+    /// 允许 agent 的请求。只在有请求等你回答时生效（见 AgentApprovalManager.queue）。
+    static let agentAllow = Self("agentAllow", default: .init(.return, modifiers: [.control, .option]))
+    /// 拒绝 agent 的请求。只在有请求等你回答时生效。
+    static let agentDeny = Self("agentDeny", default: .init(.escape, modifiers: [.control, .option]))
+}
 
 @MainActor
 final class AgentApprovalManager: ObservableObject {
@@ -32,18 +41,34 @@ final class AgentApprovalManager: ObservableObject {
         let toolName: String
         /// 给你看的内容：Bash 是要运行的命令，Edit / Write 是要改的文件路径，其他工具是 tool_input 的 JSON。
         let detail: String
+        /// Claude Code 写的这一步在做什么（tool_input 的 description），没有写 → 空字符串。
+        let summary: String
         /// Claude Code 当前所在文件夹的名字（cwd 的最后一段）。
         let folder: String
+        /// 请求到达的时间，用来算还剩几秒。
+        let createdAt = Date()
         let connection: NWConnection
     }
 
     /// 还没回答的请求，先来的在前面。刘海里显示的是第一个。
-    @Published private(set) var queue: [Request] = []
+    /// 变成空的 → 关掉允许、拒绝两个快捷键（不占用别的程序的按键）；不是空的 → 打开。
+    @Published private(set) var queue: [Request] = [] {
+        didSet {
+            if queue.isEmpty {
+                KeyboardShortcuts.disable(.agentAllow, .agentDeny)
+            } else {
+                KeyboardShortcuts.enable(.agentAllow, .agentDeny)
+            }
+        }
+    }
     var current: Request? { queue.first }
 
     private var listener: NWListener?
 
     private init() {
+        KeyboardShortcuts.onKeyUp(for: .agentAllow) { MainActor.assumeIsolated { AgentApprovalManager.shared.decide(allow: true) } }
+        KeyboardShortcuts.onKeyUp(for: .agentDeny) { MainActor.assumeIsolated { AgentApprovalManager.shared.decide(allow: false) } }
+        KeyboardShortcuts.disable(.agentAllow, .agentDeny)
         start()
     }
 
@@ -117,8 +142,9 @@ final class AgentApprovalManager: ObservableObject {
         } else {
             detail = ""
         }
+        let summary = input["description"] as? String ?? ""
         let folder = ((json["cwd"] as? String) ?? "").split(separator: "/").last.map(String.init) ?? ""
-        let request = Request(toolName: toolName, detail: String(detail.prefix(600)), folder: folder, connection: connection)
+        let request = Request(toolName: toolName, detail: String(detail.prefix(600)), summary: summary, folder: folder, connection: connection)
         queue.append(request)
         Task {
             try? await Task.sleep(for: .seconds(Self.timeoutSeconds))
@@ -146,9 +172,17 @@ final class AgentApprovalManager: ObservableObject {
     }
 }
 
-/// 刘海展开后显示的“是否允许”：上面一行是工具名和文件夹名，中间是要运行的命令（或要改的文件），下面是 ✗ 和 ✓ 两个按钮。
+/// 刘海展开后显示的“是否允许”，从上到下：
+///   工具名和文件夹名，右边是“后面还有几个”和收起按钮
+///   要运行的命令（或要改的文件），下面一行灰字是 Claude Code 写的说明
+///   一条随时间变短的细条：60 秒用完时变成 0
+///   左边 ✗（拒绝），右边 ✓（允许），两个按钮分开放在两头
+/// 每个请求出现后的头 1 秒，✗ 和 ✓ 是灰的、点了没反应：防止面板突然展开时，你本来要点下面窗口的那一下点到了按钮上。
 struct AgentApprovalView: View {
+    @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var manager = AgentApprovalManager.shared
+    /// 当前这个请求的按钮能不能点：请求出现 1 秒后变成 true，换到下一个请求时重新变成 false。
+    @State private var buttonsReady = false
 
     var body: some View {
         if let request = manager.current {
@@ -160,29 +194,68 @@ struct AgentApprovalView: View {
                     Spacer()
                     if manager.queue.count > 1 {
                         Text("+\(manager.queue.count - 1)")
-                            .help("后面还有 \(manager.queue.count - 1) 个在等你回答")
+                            .help(String(localized: "\(manager.queue.count - 1) more waiting"))
                     }
+                    Button {
+                        vm.close()
+                    } label: {
+                        Image(systemName: "chevron.up")
+                            .frame(width: 24, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(String(localized: "Hide for now"))
                 }
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.gray)
 
                 ScrollView {
-                    Text(request.detail)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(.white)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(request.detail)
+                            .font(.system(size: 13, design: .monospaced))
+                            .foregroundStyle(.white)
+                            .textSelection(.enabled)
+                        if !request.summary.isEmpty {
+                            Text(request.summary)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.gray)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                HStack(spacing: 12) {
-                    Spacer()
-                    decisionButton(icon: "xmark", color: .red, help: "拒绝") { manager.decide(allow: false) }
-                    decisionButton(icon: "checkmark", color: .green, help: "允许") { manager.decide(allow: true) }
+                TimelineView(.animation(minimumInterval: 0.5)) { timeline in
+                    let left = max(0, AgentApprovalManager.timeoutSeconds - timeline.date.timeIntervalSince(request.createdAt))
+                    GeometryReader { geo in
+                        Capsule()
+                            .fill(Color.gray.opacity(0.6))
+                            .frame(width: geo.size.width * left / AgentApprovalManager.timeoutSeconds)
+                    }
+                    .frame(height: 3)
+                    .help(String(localized: "\(Int(left.rounded())) s left"))
                 }
+
+                HStack {
+                    decisionButton(icon: "xmark", color: .red, help: String(localized: "Deny") + Self.shortcutText(.agentDeny)) { manager.decide(allow: false) }
+                    Spacer()
+                    decisionButton(icon: "checkmark", color: .green, help: String(localized: "Allow") + Self.shortcutText(.agentAllow)) { manager.decide(allow: true) }
+                }
+                .disabled(!buttonsReady)
+                .opacity(buttonsReady ? 1 : 0.4)
             }
             .padding(.top, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .task(id: request.id) {
+                buttonsReady = false
+                try? await Task.sleep(for: .seconds(1))
+                buttonsReady = true
+            }
         }
+    }
+
+    /// 按钮提示里的快捷键，例如 "  ⌃⌥↩"；设置里把这个快捷键清空了 → 空字符串。
+    private static func shortcutText(_ name: KeyboardShortcuts.Name) -> String {
+        KeyboardShortcuts.getShortcut(for: name).map { "  \($0)" } ?? ""
     }
 
     private func decisionButton(icon: String, color: Color, help: String, action: @escaping () -> Void) -> some View {
@@ -195,5 +268,24 @@ struct AgentApprovalView: View {
         }
         .buttonStyle(.plain)
         .help(help)
+    }
+}
+
+/// 收起的刘海下面的橙色终端图标：表示 agent 还在等你回答。鼠标移到刘海上或点刘海，刘海展开，显示 AgentApprovalView。
+struct AgentPendingMarker: View {
+    @ObservedObject var manager = AgentApprovalManager.shared
+
+    var body: some View {
+        if manager.current != nil {
+            HStack(spacing: 4) {
+                Image(systemName: "terminal.fill")
+                if manager.queue.count > 1 { Text("\(manager.queue.count)") }
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.orange)
+            .frame(height: 16)
+            .padding(.bottom, 4)
+            .help(String(localized: "Claude Code is waiting for your answer"))
+        }
     }
 }
